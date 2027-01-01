@@ -3,6 +3,9 @@
   'use strict';
   const DK = window.DK;
   const { api, $, $$, esc, num, toast, dialog, icon, waLink } = DK;
+  const H = window.safeHtml;
+  const R = window.rawHtml;
+  const setHtml = window.DK_SAFE.setHtml;
   const P = (window.DKP = window.DKP || {});
   const B = () => DK.B;
   const cur = () => esc(B()?.currency || '');
@@ -19,7 +22,7 @@
   const segPills = (segs) => (segs || []).map((s) => `<span class="pill ${SEG_CLASS[s] || ''}">${esc(s)}</span>`).join(' ');
   const KINDS = { call: ['📞', 'مكالمة'], visit: ['🏪', 'زيارة'], whatsapp: ['💬', 'واتساب'], note: ['📝', 'ملاحظة'], complaint: ['⚠️', 'شكوى'], offer: ['🎁', 'عرض'] };
   const LEDGER_KINDS = { opening: 'رصيد افتتاحي', debit: 'فاتورة', payment: 'دفعة', refund: 'مرتجع', return: 'مرتجع مشتريات', adjust: 'تسوية' };
-  const printHtml = (html, mode = '') => { const el = $('#print'); el.className = mode || ''; el.dir = 'rtl'; el.innerHTML = html; window.print(); };
+  const printHtml = (html, mode = '') => { const el = $('#print'); el.className = mode || ''; el.dir = 'rtl'; setHtml(el, typeof html === 'string' ? R(html) : html); window.print(); };
   P.util = { money, sdate, sdt, ymd, help, empty, printHtml, esc, num };
   const bodyErr = (e) => (e && e.message) || 'حصلت مشكلة';
 
@@ -69,16 +72,16 @@
     const dateStr = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
     const bt = B()?.businessType || 'general';
     if (!owner) {
-      main.innerHTML = `<div class="page"><div class="page-head"><div><h1>${hello}</h1><p class="muted" style="margin:0">${dateStr}</p></div></div>
-        <div class="quick"><a class="btn primary" href="#pos">${icon('cart')} بيع جديد</a>${['restaurant', 'cafe'].includes(bt) ? `<a class="btn" href="#floor">${icon('chef')} صالة الطاولات</a><a class="btn" href="#kitchen">${icon('chef')} شاشة المطبخ</a>` : ''}<a class="btn" href="#customers">${icon('users')} العملاء</a><a class="btn" href="#sales">${icon('receipt')} فواتير اليوم</a><a class="btn" href="#products">${icon('box')} المنتجات</a></div></div>`;
+      setHtml(main, H`<div class="page"><div class="page-head"><div><h1>${hello}</h1><p class="muted" style="margin:0">${dateStr}</p></div></div>
+        <div class="quick"><a class="btn primary" href="#pos">${R(icon('cart'))} بيع جديد</a>${['restaurant', 'cafe'].includes(bt) ? H`<a class="btn" href="#floor">${R(icon('chef'))} صالة الطاولات</a><a class="btn" href="#kitchen">${R(icon('chef'))} شاشة المطبخ</a>` : ''}<a class="btn" href="#customers">${R(icon('users'))} العملاء</a><a class="btn" href="#sales">${R(icon('receipt'))} فواتير اليوم</a><a class="btn" href="#products">${R(icon('box'))} المنتجات</a></div></div>`);
       return;
     }
-    main.innerHTML = `<div class="page stack"><div class="skel" style="height:44px;width:45%"></div><div class="grid4">${'<div class="skel" style="height:98px"></div>'.repeat(4)}</div><div class="skel" style="height:240px"></div></div>`;
+    setHtml(main, R(`<div class="page stack"><div class="skel" style="height:44px;width:45%"></div><div class="grid4">${'<div class="skel" style="height:98px"></div>'.repeat(4)}</div><div class="skel" style="height:240px"></div></div>`));
     let d, ov;
     try {
       [d, ov] = await Promise.all([api('/api/books/dashboard'), api('/api/overview').catch(() => null)]);
     } catch (err) {
-      main.innerHTML = `<div class="page">${empty('تعذر تحميل لوحة الرئيسية', esc(bodyErr(err)), '<button class="btn primary" id="rfErr" type="button" style="margin-top:8px">إعادة المحاولة</button>')}</div>`;
+      setHtml(main, H`<div class="page">${R(empty('تعذر تحميل لوحة الرئيسية', esc(bodyErr(err)), '<button class="btn primary" id="rfErr" type="button" style="margin-top:8px">إعادة المحاولة</button>'))}</div>`);
       $('#rfErr', main).onclick = () => P.home(main);
       return;
     }
@@ -93,10 +96,10 @@
     const showSteps = d.productsCount === 0 || d.salesCount === 0;
     const isFood = ['restaurant', 'cafe'].includes(bt);
 
-    main.innerHTML = `<div class="page stack-lg">
+    setHtml(main, H`<div class="page stack-lg">
       <div class="page-head">
         <div>
-          <h1>${hello}، ${esc(B().businessName || '')}</h1>
+          <h1>${hello}، ${B().businessName || ''}</h1>
           <p class="muted small" style="margin:0">${dateStr} · ملخص تنفيذي مباشر لأداء نشاطك</p>
         </div>
         <div class="row">
@@ -104,31 +107,31 @@
           <button class="btn sm" id="rf" type="button">تحديث</button>
         </div>
       </div>
-      ${showSteps ? `<section class="card stack"><h2>ابدأ بسرعة — 4 خطوات</h2><div class="steps">${steps.map(([l, h, done]) => `<a class="step ${done ? 'done' : ''}" href="${esc(DK.safeUrl ? DK.safeUrl(h) : h)}"><span>${esc(l)}</span></a>`).join('')}</div></section>` : ''}
+      ${showSteps ? H`<section class="card stack"><h2>ابدأ بسرعة — 4 خطوات</h2><div class="steps">${steps.map(([l, h, done]) => H`<a class="step ${done ? 'done' : ''}" href="${DK.safeUrl ? DK.safeUrl(h) : h}"><span>${l}</span></a>`)}</div></section>` : ''}
       <section style="min-width:0;max-width:100%"><div class="quick">
-        <a class="btn primary" href="#pos">${icon('cart')} بيع جديد</a>
-        ${isFood ? `<a class="btn" href="#floor">${icon('chef')} صالة الطاولات</a><a class="btn" href="#kitchen">${icon('chef')} شاشة المطبخ</a>` : `<button class="btn" id="q-recv" type="button">${icon('truck')} استلام بضاعة</button>`}
-        <button class="btn" id="q-coll" type="button">${icon('wallet')} تحصيل من عميل</button>
-        <button class="btn" id="q-exp" type="button">${icon('receipt')} تسجيل مصروف</button>
-        <a class="btn" href="#po">${icon('truck')} أوامر الشراء</a>
-        <a class="btn" href="#reps">${icon('truck')} المناديب والعهدة</a>
-        <a class="btn" href="#promotions">${icon('box')} كوبون أو باقة</a>
-        <a class="btn soft" href="#owner">${icon('shield')} لوحة المالك</a>
-        <a class="btn" href="/handover-kit" target="_blank" rel="noopener">${icon('receipt')} العقد والتسليم</a>
-        <a class="btn" href="/guide" target="_blank" rel="noopener">${icon('book')} دليل التثبيت</a>
+        <a class="btn primary" href="#pos">${R(icon('cart'))} بيع جديد</a>
+        ${isFood ? H`<a class="btn" href="#floor">${R(icon('chef'))} صالة الطاولات</a><a class="btn" href="#kitchen">${R(icon('chef'))} شاشة المطبخ</a>` : H`<button class="btn" id="q-recv" type="button">${R(icon('truck'))} استلام بضاعة</button>`}
+        <button class="btn" id="q-coll" type="button">${R(icon('wallet'))} تحصيل من عميل</button>
+        <button class="btn" id="q-exp" type="button">${R(icon('receipt'))} تسجيل مصروف</button>
+        <a class="btn" href="#po">${R(icon('truck'))} أوامر الشراء</a>
+        <a class="btn" href="#reps">${R(icon('truck'))} المناديب والعهدة</a>
+        <a class="btn" href="#promotions">${R(icon('box'))} كوبون أو باقة</a>
+        <a class="btn soft" href="#owner">${R(icon('shield'))} لوحة المالك</a>
+        <a class="btn" href="/handover-kit" target="_blank" rel="noopener">${R(icon('receipt'))} العقد والتسليم</a>
+        <a class="btn" href="/guide" target="_blank" rel="noopener">${R(icon('book'))} دليل التثبيت</a>
       </div></section>
-      ${d.alerts.length ? `<section class="stack">${d.alerts.map((a) => `<a class="alert ${a.level}" href="${a.href}">${esc(a.text)}</a>`).join('')}</section>` : `<div class="notice good">كل المؤشرات مطمئنة ولا توجد تنبيهات عاجلة حاليًا.</div>`}
+      ${d.alerts.length ? H`<section class="stack">${d.alerts.map((a) => H`<a class="alert ${a.level}" href="${DK.safeUrl ? DK.safeUrl(a.href) : a.href}">${a.text}</a>`)}</section>` : R(`<div class="notice good">كل المؤشرات مطمئنة ولا توجد تنبيهات عاجلة حاليًا.</div>`)}
       <div class="grid4">
-        <div class="kpi accent"><span class="lbl2">مبيعات اليوم (شامل الضريبة)</span><span class="val">${money(d.today.grossTotal ?? d.today.total)}</span><span class="sub">صافي ${money(d.today.netRevenue ?? d.today.total)} · ضريبة ${money(d.today.vatTotal || 0)}<br>${num(d.today.count)} فاتورة · ربح ${money(d.today.profit)}</span></div>
-        <div class="kpi"><span class="lbl2">نقدية الخزنة</span><span class="val">${money(d.cash)}</span><span class="sub">بنك ومحافظ: ${money(d.bank)}</span></div>
-        <a class="kpi" href="#customers?segment=${encodeURIComponent('مديون')}"><span class="lbl2">مستحقات لك عند العملاء</span><span class="val">${money(d.receivables)}</span><span class="sub">عرض المديونين والتحصيل</span></a>
+        <div class="kpi accent"><span class="lbl2">مبيعات اليوم (شامل الضريبة)</span><span class="val">${R(money(d.today.grossTotal ?? d.today.total))}</span><span class="sub">صافي ${R(money(d.today.netRevenue ?? d.today.total))} · ضريبة ${R(money(d.today.vatTotal || 0))}<br>${num(d.today.count)} فاتورة · ربح ${R(money(d.today.profit))}</span></div>
+        <div class="kpi"><span class="lbl2">نقدية الخزنة</span><span class="val">${R(money(d.cash))}</span><span class="sub">بنك ومحافظ: ${R(money(d.bank))}</span></div>
+        <a class="kpi" href="#customers?segment=${encodeURIComponent('مديون')}"><span class="lbl2">مستحقات لك عند العملاء</span><span class="val">${R(money(d.receivables))}</span><span class="sub">عرض المديونين والتحصيل</span></a>
         <a class="kpi" href="#campaigns"><span class="lbl2">تقييم الخدمة</span><span class="val">${ov?.ratings?.count ? `${num(ov.ratings.avg)} / 5` : '—'}</span><span class="sub">${ov?.ratings?.count ? `${num(ov.ratings.count)} تقييم من الإيصال` : 'تبدأ مع الإيصال الرقمي'}</span></a>
       </div>
       <div class="grid4">
-        <div class="kpi ${d.month.netIncome >= 0 ? 'good' : 'bad'}"><span class="lbl2">صافي ربح الشهر</span><span class="val">${money(d.month.netIncome)}</span><span class="sub">بعد المصروفات</span></div>
-        <div class="kpi"><span class="lbl2">مبيعات الشهر (شامل الضريبة)</span><span class="val">${money(d.month.grossTotal ?? d.month.revenue)}</span><span class="sub">صافي ${money(d.month.netRevenue ?? d.month.revenue)} · ضريبة ${money(d.month.vatTotal || 0)}<br>مجمل الربح ${money(d.month.grossProfit)}</span></div>
+        <div class="kpi ${d.month.netIncome >= 0 ? 'good' : 'bad'}"><span class="lbl2">صافي ربح الشهر</span><span class="val">${R(money(d.month.netIncome))}</span><span class="sub">بعد المصروفات</span></div>
+        <div class="kpi"><span class="lbl2">مبيعات الشهر (شامل الضريبة)</span><span class="val">${R(money(d.month.grossTotal ?? d.month.revenue))}</span><span class="sub">صافي ${R(money(d.month.netRevenue ?? d.month.revenue))} · ضريبة ${R(money(d.month.vatTotal || 0))}<br>مجمل الربح ${R(money(d.month.grossProfit))}</span></div>
         <a class="kpi" href="#po"><span class="lbl2">أوامر شراء مفتوحة</span><span class="val">${num(ov?.openPoCount || 0)}</span><span class="sub">مستحق للموردين: ${num(d.payables)}</span></a>
-        <a class="kpi" href="#products"><span class="lbl2">قيمة المخزون</span><span class="val">${money(d.inventoryValue)}</span><span class="sub">${d.lowStock ? `${num(d.lowStock)} صنف قرب النفاد` : 'المخزون متوازن'}</span></a>
+        <a class="kpi" href="#products"><span class="lbl2">قيمة المخزون</span><span class="val">${R(money(d.inventoryValue))}</span><span class="sub">${d.lowStock ? `${num(d.lowStock)} صنف قرب النفاد` : 'المخزون متوازن'}</span></a>
       </div>
       <section class="card stack" style="min-width:0;max-width:100%">
         <div class="row wrap" style="gap:10px;align-items:center;justify-content:space-between">
@@ -146,17 +149,17 @@
             <button type="button" data-hr="30" aria-pressed="${homeRange === 30}">30 يومًا</button>
           </div>
         </div>
-        ${buildSvgChart(chartSeries)}
+        ${R(buildSvgChart(chartSeries))}
       </section>
       <div class="grid2">
-        <section class="card"><h2>الأكثر مبيعًا هذا الشهر</h2>${d.topProducts.length ? `<div class="list">${d.topProducts.map((p, i) => `<div><span class="rank-num ${i < 3 ? 'top' : ''}">${i + 1}</span><span class="grow">${esc(p.name)}</span><span class="xs muted num">${num(p.qty)}</span><b class="num">${num(p.revenue)}</b></div>`).join('')}</div>` : '<p class="muted small">لا توجد مبيعات مسجلة هذا الشهر.</p>'}</section>
-        <section class="card"><h2>أكبر مديونيات العملاء</h2>${d.topDebtors.length ? `<div class="list">${d.topDebtors.map((r) => `<div data-debtor="${r.id}" style="cursor:pointer"><span class="grow"><b>${esc(r.name)}</b>${r.d30 + r.d60 + r.d90 > 0 ? ` <span class="status-txt warn">· متأخر</span>` : ''}</span><b class="num">${num(r.balance)}</b><button class="btn xs soft" data-collect="${r.id}" type="button">تحصيل</button></div>`).join('')}</div>` : '<p class="muted small">لا توجد مديونيات متأخرة.</p>'}</section>
+        <section class="card"><h2>الأكثر مبيعًا هذا الشهر</h2>${d.topProducts.length ? H`<div class="list">${d.topProducts.map((p, i) => H`<div><span class="rank-num ${i < 3 ? 'top' : ''}">${i + 1}</span><span class="grow">${p.name}</span><span class="xs muted num">${num(p.qty)}</span><b class="num">${num(p.revenue)}</b></div>`)}</div>` : R('<p class="muted small">لا توجد مبيعات مسجلة هذا الشهر.</p>')}</section>
+        <section class="card"><h2>أكبر مديونيات العملاء</h2>${d.topDebtors.length ? H`<div class="list">${d.topDebtors.map((r) => H`<div data-debtor="${r.id}" style="cursor:pointer"><span class="grow"><b>${r.name}</b>${r.d30 + r.d60 + r.d90 > 0 ? R(' <span class="status-txt warn">· متأخر</span>') : ''}</span><b class="num">${num(r.balance)}</b><button class="btn xs soft" data-collect="${r.id}" type="button">تحصيل</button></div>`)}</div>` : R('<p class="muted small">لا توجد مديونيات متأخرة.</p>')}</section>
       </div>
       <div class="grid2">
-        <section class="card"><h2>متابعات العملاء المستحقة</h2>${d.tasks.length ? `<div class="list">${d.tasks.map((x) => `<div><span class="grow"><b>${esc(x.partyName)}</b><br><span class="small muted">${esc(x.text)}</span></span><span class="status-txt ${x.overdue ? 'bad' : 'good'}">${x.overdue ? 'متأخرة' : 'اليوم'}</span></div>`).join('')}</div><a class="btn sm" href="#customers?tab=tasks" style="margin-top:10px">كل المتابعات</a>` : '<p class="muted small">لا توجد متابعات مستحقة اليوم.</p>'}</section>
-        <section class="card"><h2>أصناف قريبة من النفاد</h2>${d.lowItems.length ? `<div class="list">${d.lowItems.map((p) => `<div><span class="grow">${esc(p.name)}</span><span class="xs muted">الحد الأدنى ${num(p.min)}</span><b class="status-txt bad num">${num(p.stock)}</b></div>`).join('')}</div><a class="btn sm soft" href="#po" style="margin-top:10px">إنشاء أمر شراء</a>` : '<p class="muted small">جميع الأصناف أعلى من الحد الأدنى.</p>'}</section>
+        <section class="card"><h2>متابعات العملاء المستحقة</h2>${d.tasks.length ? H`<div class="list">${d.tasks.map((x) => H`<div><span class="grow"><b>${x.partyName}</b><br><span class="small muted">${x.text}</span></span><span class="status-txt ${x.overdue ? 'bad' : 'good'}">${x.overdue ? 'متأخرة' : 'اليوم'}</span></div>`)}</div><a class="btn sm" href="#customers?tab=tasks" style="margin-top:10px">كل المتابعات</a>` : R('<p class="muted small">لا توجد متابعات مستحقة اليوم.</p>')}</section>
+        <section class="card"><h2>أصناف قريبة من النفاد</h2>${d.lowItems.length ? H`<div class="list">${d.lowItems.map((p) => H`<div><span class="grow">${p.name}</span><span class="xs muted">الحد الأدنى ${num(p.min)}</span><b class="status-txt bad num">${num(p.stock)}</b></div>`)}</div><a class="btn sm soft" href="#po" style="margin-top:10px">إنشاء أمر شراء</a>` : R('<p class="muted small">جميع الأصناف أعلى من الحد الأدنى.</p>')}</section>
       </div>
-    </div>`;
+    </div>`);
 
     const tip = $('.chart-tip', main);
     $$('.ch-col', main).forEach((g) => {
@@ -200,16 +203,16 @@
     const debt = all.reduce((s, c) => s + Math.max(0, c.balance), 0);
     const count = (s) => all.filter((c) => c.segments.includes(s)).length;
     const list = all.filter((c) => (!custState.segment || c.segments.includes(custState.segment)) && (!custState.q || (c.name + ' ' + c.phone + ' ' + (c.tags || []).join(' ')).toLowerCase().includes(custState.q.toLowerCase())));
-    const row = (c) => `<tr data-id="${c.id}"><td><b>${esc(c.name)}</b><br><span class="small muted ltr">${esc(c.phone || '')}</span></td><td>${segPills(c.segments)}</td><td class="small">${ago(c.stats.last)}</td><td class="num">${c.stats.count ? num(c.stats.total) : '—'}</td><td class="num">${c.balance ? `<b style="color:${c.balance > 0 ? 'var(--bad)' : 'var(--good)'}">${num(c.balance)}</b>` : '—'}</td></tr>`;
-    const card = (c) => `<div class="pcard" data-id="${c.id}"><div class="row"><span class="avatar">${esc((c.name || '?').trim().charAt(0))}</span><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><div class="small muted ltr" style="text-align:start">${esc(c.phone || '')}</div></div>${c.balance ? `<b style="color:${c.balance > 0 ? 'var(--bad)' : 'var(--good)'}">${num(c.balance)}</b>` : ''}</div><div class="row">${segPills(c.segments)}<span class="small muted">${ago(c.stats.last)}</span></div></div>`;
-    main.innerHTML = `<div class="page"><div class="page-head"><div><h1>العملاء (CRM)</h1><p class="muted small" style="margin:0">${num(all.length)} عميل · مديونيات ${money(debt)}</p></div><div class="row"><button class="btn primary" id="nc" type="button">${icon('plus')} عميل جديد</button></div></div>
-      ${help('إزاي أستخدم صفحة العملاء؟', ['اضغط على أي عميل لتشوف كشف حسابه وفواتيره وكل تواصل حصل معاه.', 'التصنيفات (نشط / خامل / VIP / مديون) بتتحسب لوحدها من مشترياته.', 'سجّل مكالمة أو زيارة وحدد <b>موعد متابعة</b>، وهيظهرلك في «المتابعات» وفي الرئيسية.', 'البيع الآجل بيتم من الكاشير باختيار العميل، وبيتراجع حد الائتمان تلقائيًا.', 'تحصيل أي مبلغ من العميل بيتسجل في الخزنة وفي حسابات العملاء مباشرة.'])}
-      <div class="tabs" role="tablist"><button role="tab" data-tab="list" aria-selected="${custState.tab === 'list'}">كل العملاء</button><button role="tab" data-tab="tasks" aria-selected="${custState.tab === 'tasks'}">المتابعات ${tasks.length ? `<span class="pill bad">${tasks.length}</span>` : ''}</button></div>
-      ${custState.tab === 'tasks' ? (tasks.length ? `<div class="stack">${tasks.map((x) => `<div class="card row"><span style="flex:1"><b>${esc(x.partyName)}</b> <span class="pill ${x.overdue ? 'bad' : x.today ? 'warn' : 'info'}">${x.overdue ? 'متأخرة' : x.today ? 'النهارده' : sdate(x.followUpAt)}</span><br><span class="small muted">${KINDS[x.kind]?.[0] || ''} ${esc(x.text)}</span></span>${x.phone ? `<a class="btn sm" href="tel:${esc(x.phone)}">${icon('phone')}</a><a class="btn sm" href="${waLink(x.phone)}" target="_blank" rel="noopener">${icon('chat')}</a>` : ''}<button class="btn sm primary" data-done="${x.id}" type="button">تمت</button><button class="btn sm" data-open="${x.partyId}" type="button">فتح</button></div>`).join('')}</div>` : empty('مفيش متابعات مستحقة', 'لما تسجّل تواصل مع عميل وتحدد موعد متابعة هيظهر هنا.'))
-      : `<div class="chips">${SEGMENTS.map((s) => { const v = s === 'الكل' ? '' : s; return `<button class="btn sm" type="button" data-seg="${v}" aria-pressed="${custState.segment === v}">${s}${v ? ` (${num(count(v))})` : ''}</button>`; }).join('')}</div>
-      <input type="search" id="cq" placeholder="ابحث بالاسم أو رقم التليفون أو الوسم" value="${esc(custState.q)}">
-      ${list.length ? `<div class="table-wrap cust-table"><table><thead><tr><th>العميل</th><th>التصنيف</th><th>آخر شراء</th><th>إجمالي المشتريات</th><th>الرصيد</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div><div class="cust-cards">${list.map(card).join('')}</div>` : empty(all.length ? 'مفيش عملاء بالتصنيف ده' : 'لسه مفيش عملاء', all.length ? '' : 'ضيف عملاءك عشان تقدر تبيع آجل وتتابع مشترياتهم.', all.length ? '' : '<button class="btn primary" id="nc2" type="button">ضيف أول عميل</button>')}`}
-      </div>`;
+    const row = (c) => H`<tr data-id="${c.id}"><td><b>${c.name}</b><br><span class="small muted ltr">${c.phone || ''}</span></td><td>${R(segPills(c.segments))}</td><td class="small">${ago(c.stats.last)}</td><td class="num">${c.stats.count ? num(c.stats.total) : '—'}</td><td class="num">${c.balance ? H`<b style="color:${c.balance > 0 ? 'var(--bad)' : 'var(--good)'}">${num(c.balance)}</b>` : '—'}</td></tr>`;
+    const card = (c) => H`<div class="pcard" data-id="${c.id}"><div class="row"><span class="avatar">${(c.name || '?').trim().charAt(0)}</span><div style="flex:1;min-width:0"><b>${c.name}</b><div class="small muted ltr" style="text-align:start">${c.phone || ''}</div></div>${c.balance ? H`<b style="color:${c.balance > 0 ? 'var(--bad)' : 'var(--good)'}">${num(c.balance)}</b>` : ''}</div><div class="row">${R(segPills(c.segments))}<span class="small muted">${ago(c.stats.last)}</span></div></div>`;
+    setHtml(main, H`<div class="page"><div class="page-head"><div><h1>العملاء (CRM)</h1><p class="muted small" style="margin:0">${num(all.length)} عميل · مديونيات ${R(money(debt))}</p></div><div class="row"><button class="btn primary" id="nc" type="button">${R(icon('plus'))} عميل جديد</button></div></div>
+      ${R(help('إزاي أستخدم صفحة العملاء؟', ['اضغط على أي عميل لتشوف كشف حسابه وفواتيره وكل تواصل حصل معاه.', 'التصنيفات (نشط / خامل / VIP / مديون) بتتحسب لوحدها من مشترياته.', 'سجّل مكالمة أو زيارة وحدد <b>موعد متابعة</b>، وهيظهرلك في «المتابعات» وفي الرئيسية.', 'البيع الآجل بيتم من الكاشير باختيار العميل، وبيتراجع حد الائتمان تلقائيًا.', 'تحصيل أي مبلغ من العميل بيتسجل في الخزنة وفي حسابات العملاء مباشرة.']))}
+      <div class="tabs" role="tablist"><button role="tab" data-tab="list" aria-selected="${custState.tab === 'list'}">كل العملاء</button><button role="tab" data-tab="tasks" aria-selected="${custState.tab === 'tasks'}">المتابعات ${tasks.length ? H`<span class="pill bad">${tasks.length}</span>` : ''}</button></div>
+      ${custState.tab === 'tasks' ? (tasks.length ? H`<div class="stack">${tasks.map((x) => H`<div class="card row"><span style="flex:1"><b>${x.partyName}</b> <span class="pill ${x.overdue ? 'bad' : x.today ? 'warn' : 'info'}">${x.overdue ? 'متأخرة' : x.today ? 'النهارده' : sdate(x.followUpAt)}</span><br><span class="small muted">${KINDS[x.kind]?.[0] || ''} ${x.text}</span></span>${x.phone ? H`<a class="btn sm" href="tel:${x.phone}">${R(icon('phone'))}</a><a class="btn sm" href="${waLink(x.phone)}" target="_blank" rel="noopener">${R(icon('chat'))}</a>` : ''}<button class="btn sm primary" data-done="${x.id}" type="button">تمت</button><button class="btn sm" data-open="${x.partyId}" type="button">فتح</button></div>`)}</div>` : R(empty('مفيش متابعات مستحقة', 'لما تسجّل تواصل مع عميل وتحدد موعد متابعة هيظهر هنا.')))
+      : H`<div class="chips">${SEGMENTS.map((s) => { const v = s === 'الكل' ? '' : s; return H`<button class="btn sm" type="button" data-seg="${v}" aria-pressed="${custState.segment === v}">${s}${v ? ` (${num(count(v))})` : ''}</button>`; })}</div>
+      <input type="search" id="cq" placeholder="ابحث بالاسم أو رقم التليفون أو الوسم" value="${custState.q}">
+      ${list.length ? H`<div class="table-wrap cust-table"><table><thead><tr><th>العميل</th><th>التصنيف</th><th>آخر شراء</th><th>إجمالي المشتريات</th><th>الرصيد</th></tr></thead><tbody>${list.map(row)}</tbody></table></div><div class="cust-cards">${list.map(card)}</div>` : R(empty(all.length ? 'مفيش عملاء بالتصنيف ده' : 'لسه مفيش عملاء', all.length ? '' : 'ضيف عملاءك عشان تقدر تبيع آجل وتتابع مشترياتهم.', all.length ? '' : '<button class="btn primary" id="nc2" type="button">ضيف أول عميل</button>'))}`}
+      </div>`);
     const reload = () => P.customers(main);
     $('#nc').onclick = () => P.partyForm('customer', null, reload);
     if ($('#nc2')) $('#nc2').onclick = () => P.partyForm('customer', null, reload);
@@ -226,11 +229,11 @@
     const all = (await api('/api/books/parties?type=supplier')).parties;
     const owe = all.reduce((s, c) => s + Math.max(0, c.balance), 0);
     const list = all.filter((c) => !supState.q || (c.name + ' ' + c.phone).toLowerCase().includes(supState.q.toLowerCase()));
-    main.innerHTML = `<div class="page"><div class="page-head"><div><h1>الموردون</h1><p class="muted small" style="margin:0">${num(all.length)} مورد · مستحق عليك ${money(owe)}</p></div><div class="row"><button class="btn" id="np" type="button">${icon('truck')} فاتورة شراء</button><button class="btn primary" id="ns" type="button">${icon('plus')} مورد جديد</button></div></div>
-      ${help('إزاي أستخدم صفحة الموردين؟', ['سجّل المورد مرة واحدة، وبعدها كل فاتورة شراء بتتسجل عليه وبتزود المخزون وبتحدّث تكلفة الصنف.', 'لو دفعت جزء من الفاتورة، الباقي بيتسجل مستحق للمورد تلقائيًا.', 'اضغط على المورد تشوف كشف حسابه وكل فواتيره، وتسجّل دفعة سداد من الخزنة أو البنك.', 'مرتجع المشتريات بيتعمل من تفاصيل فاتورة الشراء في صفحة «المشتريات».'])}
-      <input type="search" id="sq" placeholder="ابحث باسم المورد أو التليفون" value="${esc(supState.q)}">
-      ${list.length ? `<div class="table-wrap cust-table"><table><thead><tr><th>المورد</th><th>عدد الفواتير</th><th>إجمالي المشتريات</th><th>آخر توريد</th><th>مستحق له</th></tr></thead><tbody>${list.map((c) => `<tr data-id="${c.id}"><td><b>${esc(c.name)}</b><br><span class="small muted ltr">${esc(c.phone || '')}</span></td><td class="num">${num(c.stats.count)}</td><td class="num">${num(c.stats.total)}</td><td class="small">${c.stats.last ? sdate(c.stats.last) : '—'}</td><td class="num">${c.balance ? `<b style="color:${c.balance > 0 ? 'var(--bad)' : 'var(--good)'}">${num(c.balance)}</b>` : '—'}</td></tr>`).join('')}</tbody></table></div>
-        <div class="cust-cards">${list.map((c) => `<div class="pcard" data-id="${c.id}"><div class="row"><span class="avatar">${esc(c.name.trim().charAt(0))}</span><div style="flex:1"><b>${esc(c.name)}</b><div class="small muted ltr" style="text-align:start">${esc(c.phone || '')}</div></div>${c.balance ? `<b style="color:var(--bad)">${num(c.balance)}</b>` : ''}</div></div>`).join('')}</div>` : empty('لسه مفيش موردين', 'سجّل موردينك عشان تتابع مشترياتك والمستحقات عليك.', '<button class="btn primary" id="ns2" type="button">ضيف أول مورد</button>')}</div>`;
+    setHtml(main, H`<div class="page"><div class="page-head"><div><h1>الموردون</h1><p class="muted small" style="margin:0">${num(all.length)} مورد · مستحق عليك ${R(money(owe))}</p></div><div class="row"><button class="btn" id="np" type="button">${R(icon('truck'))} فاتورة شراء</button><button class="btn primary" id="ns" type="button">${R(icon('plus'))} مورد جديد</button></div></div>
+      ${R(help('إزاي أستخدم صفحة الموردين؟', ['سجّل المورد مرة واحدة، وبعدها كل فاتورة شراء بتتسجل عليه وبتزود المخزون وبتحدّث تكلفة الصنف.', 'لو دفعت جزء من الفاتورة، الباقي بيتسجل مستحق للمورد تلقائيًا.', 'اضغط على المورد تشوف كشف حسابه وكل فواتيره، وتسجّل دفعة سداد من الخزنة أو البنك.', 'مرتجع المشتريات بيتعمل من تفاصيل فاتورة الشراء في صفحة «المشتريات».']))}
+      <input type="search" id="sq" placeholder="ابحث باسم المورد أو التليفون" value="${supState.q}">
+      ${list.length ? H`<div class="table-wrap cust-table"><table><thead><tr><th>المورد</th><th>عدد الفواتير</th><th>إجمالي المشتريات</th><th>آخر توريد</th><th>مستحق له</th></tr></thead><tbody>${list.map((c) => H`<tr data-id="${c.id}"><td><b>${c.name}</b><br><span class="small muted ltr">${c.phone || ''}</span></td><td class="num">${num(c.stats.count)}</td><td class="num">${num(c.stats.total)}</td><td class="small">${c.stats.last ? sdate(c.stats.last) : '—'}</td><td class="num">${c.balance ? H`<b style="color:${c.balance > 0 ? 'var(--bad)' : 'var(--good)'}">${num(c.balance)}</b>` : '—'}</td></tr>`)}</tbody></table></div>
+        <div class="cust-cards">${list.map((c) => H`<div class="pcard" data-id="${c.id}"><div class="row"><span class="avatar">${c.name.trim().charAt(0)}</span><div style="flex:1"><b>${c.name}</b><div class="small muted ltr" style="text-align:start">${c.phone || ''}</div></div>${c.balance ? H`<b style="color:var(--bad)">${num(c.balance)}</b>` : ''}</div></div>`)}</div>` : R(empty('لسه مفيش موردين', 'سجّل موردينك عشان تتابع مشترياتك والمستحقات عليك.', '<button class="btn primary" id="ns2" type="button">ضيف أول مورد</button>'))}</div>`);
     const reload = () => P.suppliers(main);
     $('#ns').onclick = () => P.partyForm('supplier', null, reload);
     if ($('#ns2')) $('#ns2').onclick = () => P.partyForm('supplier', null, reload);
@@ -270,7 +273,7 @@
     let tm;
     const load = async () => {
       const r = await api('/api/books/parties?type=customer&q=' + encodeURIComponent($('#pq', d).value.trim()));
-      $('#pl', d).innerHTML = r.parties.length ? r.parties.slice(0, 40).map((c) => `<div data-c="${c.id}" style="cursor:pointer"><span class="avatar">${esc(c.name.trim().charAt(0))}</span><span style="flex:1"><b>${esc(c.name)}</b><br><span class="small muted ltr">${esc(c.phone || '')}</span></span>${c.balance ? `<span class="pill ${c.balance > 0 ? 'bad' : 'good'}">${num(c.balance)}</span>` : ''}</div>`).join('') : '<p class="muted">مفيش نتائج. اضغط «عميل جديد».</p>';
+      setHtml($('#pl', d), r.parties.length ? H`${r.parties.slice(0, 40).map((c) => H`<div data-c="${c.id}" style="cursor:pointer"><span class="avatar">${c.name.trim().charAt(0)}</span><span style="flex:1"><b>${c.name}</b><br><span class="small muted ltr">${c.phone || ''}</span></span>${c.balance ? H`<span class="pill ${c.balance > 0 ? 'bad' : 'good'}">${num(c.balance)}</span>` : ''}</div>`)}` : R('<p class="muted">مفيش نتائج. اضغط «عميل جديد».</p>'));
       $$('[data-c]', d).forEach((el) => (el.onclick = () => { cb(r.parties.find((x) => x.id === el.dataset.c)); d.close(); }));
     };
     $('#pq', d).oninput = () => { clearTimeout(tm); tm = setTimeout(load, 200); };
@@ -333,16 +336,16 @@
         : [['إجمالي المشتريات', money(p.stats.total)], ['عدد الفواتير', num(p.stats.count)], ['آخر توريد', p.stats.last ? sdate(p.stats.last) : '—'], ['مستحق للمورد', `<b style="color:${p.balance > 0 ? 'var(--bad)' : 'var(--good)'}">${money(p.balance)}</b>`]];
       const tabs = [['a', 'كشف الحساب'], ['b', isC ? 'الفواتير' : 'فواتير الشراء'], ...(isC ? [['c', `التواصل (${data.interactions.length})`]] : []), ['d', 'البيانات']].filter(([k]) => owner || k !== 'a');
       if (!tabs.find(([k]) => k === tab)) tab = tabs[0][0];
-      const body = tab === 'a' ? (led.length ? `<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين (+)</th><th>دائن (−)</th><th>الرصيد</th></tr></thead><tbody>${led.map((e) => `<tr><td class="small">${sdt(e.at)}</td><td>${LEDGER_KINDS[e.kind] || e.kind}${e.ref ? ` <span class="mono muted">${esc(e.ref)}</span>` : ''}${e.note ? `<br><span class="small muted">${esc(e.note)}</span>` : ''}</td><td class="num">${e.delta > 0 ? num(e.delta) : ''}</td><td class="num">${e.delta < 0 ? num(-e.delta) : ''}</td><td class="num"><b>${num(e.balanceAfter)}</b></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">مفيش حركات لسه.</p>')
-        : tab === 'b' ? (data.docs.length ? `<div class="table-wrap"><table><thead><tr><th>#</th><th>التاريخ</th><th>الإجمالي</th><th>${isC ? 'الدفع' : 'المدفوع'}</th></tr></thead><tbody>${data.docs.map((x) => `<tr${x.refunded ? ' style="opacity:.5"' : ''}><td class="mono">${isC ? 'S-' : 'B-'}${x.no}</td><td class="small">${sdt(x.at)}</td><td class="num">${num(x.total)}</td><td class="small">${isC ? ({ cash: 'كاش', card: 'كارت', wallet: 'محفظة', credit: 'آجل' }[x.method] || '') + (x.refunded ? ' · مرتجع' : '') : num(x.paid)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">مفيش فواتير لسه.</p>')
-        : tab === 'c' ? `<div class="stack"><button class="btn primary" id="ni" type="button" style="justify-self:start">${icon('plus')} تسجيل تواصل جديد</button>${data.interactions.length ? `<div class="tl">${data.interactions.map((i) => `<div><b>${KINDS[i.kind]?.[0] || ''} ${KINDS[i.kind]?.[1] || ''}</b> <span class="small muted">${sdt(i.at)}${i.by ? ' · ' + (i.by === 'owner' ? 'المالك' : 'كاشير') : ''}</span><br>${esc(i.text)}${i.followUpAt ? `<br><span class="pill ${i.done ? 'good' : 'warn'}">${i.done ? 'تمت المتابعة' : 'متابعة ' + sdate(i.followUpAt)}</span> ${i.done ? '' : `<button class="btn sm" data-done="${i.id}" type="button">تمت</button>`}` : ''}</div>`).join('')}</div>` : '<p class="muted">مفيش تواصل مسجل. سجّل أول مكالمة أو زيارة.</p>'}</div>`
-        : `<div class="grid2"><div class="card stack"><div><span class="muted small">التليفون</span><br><span class="ltr">${esc(p.phone || '—')}</span></div><div><span class="muted small">العنوان</span><br>${esc([p.address, p.city].filter(Boolean).join('، ') || '—')}</div><div><span class="muted small">البريد</span><br><span class="ltr">${esc(p.email || '—')}</span></div></div><div class="card stack">${isC ? `<div><span class="muted small">حد الائتمان</span><br>${p.creditLimit ? money(p.creditLimit) : 'بدون حد'}</div>` : ''}<div><span class="muted small">الكود</span><br>${esc(p.code || '')}</div><div><span class="muted small">وسوم</span><br>${(p.tags || []).map((x) => `<span class="pill">${esc(x)}</span>`).join(' ') || '—'}</div><div><span class="muted small">ملاحظات</span><br>${esc(p.notes || '—')}</div></div></div>`;
-      $('#pd', d).innerHTML = `<div class="stack"><div class="row"><span class="avatar">${esc(p.name.trim().charAt(0))}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(p.name)}</h2><span class="small muted">${esc(p.code || '')} ${segPills(p.segments)}</span></div><button class="btn sm" data-close type="button" aria-label="إغلاق">✕</button></div>
-        <div class="row">${p.phone ? `<a class="btn sm" href="tel:${esc(p.phone)}">${icon('phone')} اتصال</a><a class="btn sm" href="${waLink(p.phone)}" target="_blank" rel="noopener">${icon('chat')} واتساب</a>` : ''}
-          ${DK.can('collect') ? `<button class="btn sm primary" id="bp" type="button">${isC ? 'تحصيل دفعة' : 'سداد دفعة'}</button>` : ''}${!isC ? `<button class="btn sm" id="bb" type="button">${icon('truck')} فاتورة شراء</button>` : `<button class="btn sm" id="bi" type="button">تسجيل تواصل</button><button class="btn sm soft" id="bly" type="button">بطاقة الولاء</button>`}
-          ${DK.can('customers') ? `<button class="btn sm" id="be" type="button">تعديل</button><button class="btn sm" id="ba" type="button">تسوية</button><button class="btn sm" id="bs" type="button">${icon('print')} كشف حساب</button>` : ''}</div>
-        <div class="grid4">${kpis.map(([l, v]) => `<div class="kpi"><span class="lbl2">${l}</span><span class="val" style="font-size:1.25rem">${v}</span></div>`).join('')}</div>
-        <div class="tabs">${tabs.map(([k, l]) => `<button type="button" data-t="${k}" aria-selected="${tab === k}">${l}</button>`).join('')}</div>${body}</div>`;
+      const body = tab === 'a' ? (led.length ? H`<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين (+)</th><th>دائن (−)</th><th>الرصيد</th></tr></thead><tbody>${led.map((e) => H`<tr><td class="small">${sdt(e.at)}</td><td>${LEDGER_KINDS[e.kind] || e.kind}${e.ref ? H` <span class="mono muted">${e.ref}</span>` : ''}${e.note ? H`<br><span class="small muted">${e.note}</span>` : ''}</td><td class="num">${e.delta > 0 ? num(e.delta) : ''}</td><td class="num">${e.delta < 0 ? num(-e.delta) : ''}</td><td class="num"><b>${num(e.balanceAfter)}</b></td></tr>`)}</tbody></table></div>` : R('<p class="muted">مفيش حركات لسه.</p>'))
+        : tab === 'b' ? (data.docs.length ? H`<div class="table-wrap"><table><thead><tr><th>#</th><th>التاريخ</th><th>الإجمالي</th><th>${isC ? 'الدفع' : 'المدفوع'}</th></tr></thead><tbody>${data.docs.map((x) => H`<tr${R(x.refunded ? ' style="opacity:.5"' : '')}><td class="mono">${isC ? 'S-' : 'B-'}${x.no}</td><td class="small">${sdt(x.at)}</td><td class="num">${num(x.total)}</td><td class="small">${isC ? ({ cash: 'كاش', card: 'كارت', wallet: 'محفظة', credit: 'آجل' }[x.method] || '') + (x.refunded ? ' · مرتجع' : '') : num(x.paid)}</td></tr>`)}</tbody></table></div>` : R('<p class="muted">مفيش فواتير لسه.</p>'))
+        : tab === 'c' ? H`<div class="stack"><button class="btn primary" id="ni" type="button" style="justify-self:start">${R(icon('plus'))} تسجيل تواصل جديد</button>${data.interactions.length ? H`<div class="tl">${data.interactions.map((i) => H`<div><b>${KINDS[i.kind]?.[0] || ''} ${KINDS[i.kind]?.[1] || ''}</b> <span class="small muted">${sdt(i.at)}${i.by ? ' · ' + (i.by === 'owner' ? 'المالك' : 'كاشير') : ''}</span><br>${i.text}${i.followUpAt ? H`<br><span class="pill ${i.done ? 'good' : 'warn'}">${i.done ? 'تمت المتابعة' : 'متابعة ' + sdate(i.followUpAt)}</span> ${i.done ? '' : H`<button class="btn sm" data-done="${i.id}" type="button">تمت</button>`}` : ''}</div>`)}</div>` : R('<p class="muted">مفيش تواصل مسجل. سجّل أول مكالمة أو زيارة.</p>')}</div>`
+        : H`<div class="grid2"><div class="card stack"><div><span class="muted small">التليفون</span><br><span class="ltr">${p.phone || '—'}</span></div><div><span class="muted small">العنوان</span><br>${[p.address, p.city].filter(Boolean).join('، ') || '—'}</div><div><span class="muted small">البريد</span><br><span class="ltr">${p.email || '—'}</span></div></div><div class="card stack">${isC ? H`<div><span class="muted small">حد الائتمان</span><br>${p.creditLimit ? R(money(p.creditLimit)) : 'بدون حد'}</div>` : ''}<div><span class="muted small">الكود</span><br>${p.code || ''}</div><div><span class="muted small">وسوم</span><br>${(p.tags || []).length ? (p.tags || []).map((x) => H`<span class="pill">${x}</span> `) : '—'}</div><div><span class="muted small">ملاحظات</span><br>${p.notes || '—'}</div></div></div>`;
+      setHtml($('#pd', d), H`<div class="stack"><div class="row"><span class="avatar">${p.name.trim().charAt(0)}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${p.name}</h2><span class="small muted">${p.code || ''} ${R(segPills(p.segments))}</span></div><button class="btn sm" data-close type="button" aria-label="إغلاق">✕</button></div>
+        <div class="row">${p.phone ? H`<a class="btn sm" href="tel:${p.phone}">${R(icon('phone'))} اتصال</a><a class="btn sm" href="${waLink(p.phone)}" target="_blank" rel="noopener">${R(icon('chat'))} واتساب</a>` : ''}
+          ${DK.can('collect') ? H`<button class="btn sm primary" id="bp" type="button">${isC ? 'تحصيل دفعة' : 'سداد دفعة'}</button>` : ''}${!isC ? H`<button class="btn sm" id="bb" type="button">${R(icon('truck'))} فاتورة شراء</button>` : H`<button class="btn sm" id="bi" type="button">تسجيل تواصل</button><button class="btn sm soft" id="bly" type="button">بطاقة الولاء</button>`}
+          ${DK.can('customers') ? H`<button class="btn sm" id="be" type="button">تعديل</button><button class="btn sm" id="ba" type="button">تسوية</button><button class="btn sm" id="bs" type="button">${R(icon('print'))} كشف حساب</button>` : ''}</div>
+        <div class="grid4">${kpis.map(([l, v]) => H`<div class="kpi"><span class="lbl2">${l}</span><span class="val" style="font-size:1.25rem">${R(v)}</span></div>`)}</div>
+        <div class="tabs">${tabs.map(([k, l]) => H`<button type="button" data-t="${k}" aria-selected="${tab === k}">${l}</button>`)}</div>${body}</div>`);
       const r = async () => { data = await load(); draw(); onChange?.(); };
       $$('[data-t]', d).forEach((b) => (b.onclick = () => { tab = b.dataset.t; draw(); }));
       $$('[data-close]', d).forEach((b) => (b.onclick = () => d.close()));

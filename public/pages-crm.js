@@ -3,6 +3,7 @@
   'use strict';
   const DK = window.DK;
   const { api, $, $$, esc, num, toast, dialog, icon } = DK;
+  const H = window.safeHtml, R = window.rawHtml, setHtml = window.DK_SAFE.setHtml;
   const P = (window.DKP = window.DKP || {});
   const { help, empty, sdate, ymd, printHtml, money } = P.util;
   const err = (e) => (e && e.message) || 'حصلت مشكلة';
@@ -17,11 +18,11 @@
       const list = deals.filter((d) => d.stage === k);
       return `<section class="kcol" data-stage="${k}"><header><b>${label}</b><span class="pill ${STAGE_CLASS[k]}">${list.length}</span><span class="small muted">${num(list.reduce((s, d) => s + d.value, 0))}</span></header>${list.map((d) => `<article class="kcard" data-id="${d.id}"><b>${esc(d.title)}</b><div class="small muted">${esc(d.partyName)}${d.expectedAt ? ' · ' + sdate(d.expectedAt) : ''}</div><div class="row"><b>${num(d.value)}</b><span class="spacer"></span><span class="small muted">#${d.no}</span></div></article>`).join('') || '<p class="small muted" style="text-align:center">فاضية</p>'}</section>`;
     };
-    main.innerHTML = `<div class="page stack"><div class="page-head"><div><h1>فرص البيع</h1><p class="muted small" style="margin:0">تابع كل صفقة محتملة من أول تواصل لحد ما تتم.</p></div><button class="btn primary" id="nd" type="button">${icon('plus')} فرصة جديدة</button></div>
-      ${help('إزاي أستخدم فرص البيع؟', ['كل <b>فرصة</b> هي صفقة ممكن تتم: مطعم عايز توريد، عميل جملة، مناسبة…', 'ابدأ بـ «جديدة» وحرّكها مع كل خطوة: تم التواصل ← عرض سعر ← تفاوض ← تمت أو خسرناها.', 'ربط الفرصة بعميل بيسجّل كل تحريك في سجل العميل لوحده.', 'لما تعمل <b>عرض سعر</b> لفرصة وتحوّله لفاتورة، الفرصة بتبقى «تمت» تلقائيًا.'])}
-      <div class="grid3"><div class="kpi"><span class="lbl2">فرص مفتوحة</span><span class="val">${summary.open}</span></div><div class="kpi"><span class="lbl2">قيمتها المتوقعة</span><span class="val">${money(summary.openValue)}</span></div><div class="kpi good"><span class="lbl2">اتكسب</span><span class="val">${money(summary.won)}</span></div></div>
-      ${deals.length ? '' : empty('لسه مفيش فرص', 'أضف أول فرصة بيع، حتى لو عميل لسه بيسأل بس.')}
-      ${isMobile ? `<div class="chips">${stages.map(([k, l]) => `<button class="btn sm" type="button" data-tab="${k}" aria-pressed="${stageTab === k}">${l} (${deals.filter((d) => d.stage === k).length})</button>`).join('')}</div>${col(stages.find((s) => s[0] === stageTab))}` : `<div class="kanban">${stages.map(col).join('')}</div>`}</div>`;
+    setHtml(main, H`<div class="page stack"><div class="page-head"><div><h1>فرص البيع</h1><p class="muted small" style="margin:0">تابع كل صفقة محتملة من أول تواصل لحد ما تتم.</p></div><button class="btn primary" id="nd" type="button">${R(icon('plus'))} فرصة جديدة</button></div>
+      ${R(help('إزاي أستخدم فرص البيع؟', ['كل <b>فرصة</b> هي صفقة ممكن تتم: مطعم عايز توريد، عميل جملة، مناسبة…', 'ابدأ بـ «جديدة» وحرّكها مع كل خطوة: تم التواصل ← عرض سعر ← تفاوض ← تمت أو خسرناها.', 'ربط الفرصة بعميل بيسجّل كل تحريك في سجل العميل لوحده.', 'لما تعمل <b>عرض سعر</b> لفرصة وتحوّله لفاتورة، الفرصة بتبقى «تمت» تلقائيًا.']))}
+      <div class="grid3"><div class="kpi"><span class="lbl2">فرص مفتوحة</span><span class="val">${summary.open}</span></div><div class="kpi"><span class="lbl2">قيمتها المتوقعة</span><span class="val">${R(money(summary.openValue))}</span></div><div class="kpi good"><span class="lbl2">اتكسب</span><span class="val">${R(money(summary.won))}</span></div></div>
+      ${R(deals.length ? '' : empty('لسه مفيش فرص', 'أضف أول فرصة بيع، حتى لو عميل لسه بيسأل بس.'))}
+      ${isMobile ? H`<div class="chips">${stages.map(([k, l]) => H`<button class="btn sm" type="button" data-tab="${k}" aria-pressed="${stageTab === k}">${l} (${deals.filter((d) => d.stage === k).length})</button>`)}</div>${R(col(stages.find((s) => s[0] === stageTab)))}` : H`<div class="kanban">${stages.map((s) => R(col(s)))}</div>`}</div>`);
     $('#nd', main).onclick = () => form(null);
     $$('[data-tab]', main).forEach((b) => (b.onclick = () => { stageTab = b.dataset.tab; P.deals(main); }));
     $$('.kcard', main).forEach((c) => (c.onclick = () => detail(deals.find((d) => d.id === c.dataset.id), stages)));
@@ -52,9 +53,9 @@
   P.quotes = async function (main) {
     const { quotes } = await api('/api/crm/quotes');
     const reload = () => P.quotes(main);
-    main.innerHTML = `<div class="page stack"><div class="page-head"><div><h1>عروض الأسعار</h1><p class="muted small" style="margin:0">اعرض السعر على العميل قبل البيع، وحوّله لفاتورة بضغطة.</p></div><button class="btn primary" id="nq" type="button">${icon('plus')} عرض سعر جديد</button></div>
-      ${help('إزاي بتشتغل؟', ['اختار العميل والأصناف والخصم وتاريخ الصلاحية، وابعت العرض واتساب أو اطبعه.', 'لما العميل يوافق اضغط «تحويل لفاتورة»: بيفتح الكاشير والأصناف جاهزة.', 'العرض مش بيحجز مخزون ولا بيسجل حسابات، الفاتورة هي اللي بتسجل.'])}
-      ${quotes.length ? `<div class="card table-wrap"><table><thead><tr><th>#</th><th>العميل</th><th>الإجمالي</th><th>صالح لحد</th><th>الحالة</th><th></th></tr></thead><tbody>${quotes.map((q) => `<tr><td>${q.no}</td><td><b>${esc(q.partyName)}</b></td><td class="num">${num(q.total)}</td><td>${q.validUntil ? sdate(q.validUntil) : '—'}${q.expired ? ' <span class="pill bad">منتهي</span>' : ''}</td><td><span class="pill ${Q_STATUS[q.status][1]}">${Q_STATUS[q.status][0]}</span></td><td><button class="btn sm" data-q="${q.id}" type="button">فتح</button></td></tr>`).join('')}</tbody></table></div>` : empty('لسه مفيش عروض أسعار', 'اعمل أول عرض سعر لعميل.')}</div>`;
+    setHtml(main, H`<div class="page stack"><div class="page-head"><div><h1>عروض الأسعار</h1><p class="muted small" style="margin:0">اعرض السعر على العميل قبل البيع، وحوّله لفاتورة بضغطة.</p></div><button class="btn primary" id="nq" type="button">${R(icon('plus'))} عرض سعر جديد</button></div>
+      ${R(help('إزاي بتشتغل؟', ['اختار العميل والأصناف والخصم وتاريخ الصلاحية، وابعت العرض واتساب أو اطبعه.', 'لما العميل يوافق اضغط «تحويل لفاتورة»: بيفتح الكاشير والأصناف جاهزة.', 'العرض مش بيحجز مخزون ولا بيسجل حسابات، الفاتورة هي اللي بتسجل.']))}
+      ${quotes.length ? H`<div class="card table-wrap"><table><thead><tr><th>#</th><th>العميل</th><th>الإجمالي</th><th>صالح لحد</th><th>الحالة</th><th></th></tr></thead><tbody>${quotes.map((q) => H`<tr><td>${q.no}</td><td><b>${q.partyName}</b></td><td class="num">${num(q.total)}</td><td>${q.validUntil ? R(sdate(q.validUntil)) : '—'}${R(q.expired ? ' <span class="pill bad">منتهي</span>' : '')}</td><td><span class="pill ${Q_STATUS[q.status][1]}">${Q_STATUS[q.status][0]}</span></td><td><button class="btn sm" data-q="${q.id}" type="button">فتح</button></td></tr>`)}</tbody></table></div>` : R(empty('لسه مفيش عروض أسعار', 'اعمل أول عرض سعر لعميل.'))}</div>`);
     $('#nq', main).onclick = () => P.quoteForm({ done: reload });
     $$('[data-q]', main).forEach((b) => (b.onclick = () => view(quotes.find((q) => q.id === b.dataset.q))));
     function html(q) { return `<div style="font-family:inherit"><h2>${esc(DK.B?.businessName || '')} — عرض سعر #${q.no}</h2><p>العميل: ${esc(q.partyName)}<br>التاريخ: ${sdate(q.createdAt)}${q.validUntil ? '<br>صالح لحد: ' + sdate(q.validUntil) : ''}</p><table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>${q.items.map((i) => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${num(i.price)}</td><td>${num(i.qty * i.price)}</td></tr>`).join('')}</table><p>الإجمالي: ${num(q.subtotal)}${q.discount ? ' − خصم ' + num(q.discount) : ''} = <b>${num(q.total)}</b></p>${q.note ? `<p>${esc(q.note)}</p>` : ''}<small>الأسعار شاملة/غير شاملة الضريبة حسب إعدادات المحل وقت الفاتورة.</small></div>`; }
@@ -85,7 +86,7 @@
     const match = (v) => live.find((p) => `${p.name}${p.barcode ? ' — ' + p.barcode : ''}` === String(v).trim()) || live.find((p) => p.barcode === String(v).trim() || p.name === String(v).trim());
     const lines = () => $$('[data-r]', d).map((r) => ({ p: match($('[data-p]', r).value), qty: Number($('[data-q]', r).value || 0), price: $('[data-pr]', r).value }));
     const totals = () => { const t = lines().reduce((s, l) => s + (l.p ? l.qty * (l.price === '' ? l.p.price : Number(l.price)) : 0), 0); $('#qt', d).textContent = num(Math.max(0, t - Number($('[name=discount]', d).value || 0))); };
-    const addRow = () => { const el = document.createElement('div'); el.className = 'card grid4'; el.dataset.r = '1'; el.innerHTML = '<label class="field" style="grid-column:span 2">الصنف<input list="ql" data-p autocomplete="off" placeholder="اسم أو باركود"></label><label class="field">الكمية<input data-q inputmode="decimal" value="1"></label><label class="field">السعر<input data-pr inputmode="decimal" placeholder="تلقائي"></label>'; $('#qrows', d).appendChild(el); el.oninput = totals; };
+    const addRow = () => { const el = document.createElement('div'); el.className = 'card grid4'; el.dataset.r = '1'; setHtml(el, H`<label class="field" style="grid-column:span 2">الصنف<input list="ql" data-p autocomplete="off" placeholder="اسم أو باركود"></label><label class="field">الكمية<input data-q inputmode="decimal" value="1"></label><label class="field">السعر<input data-pr inputmode="decimal" placeholder="تلقائي"></label>`); $('#qrows', d).appendChild(el); el.oninput = totals; };
     $('#qadd', d).onclick = addRow; addRow(); $('[name=discount]', d).oninput = totals;
     $('#qpick', d).onclick = () => P.pickCustomer((c) => { pid = c?.id || ''; $('#qcu', d).textContent = c?.name || 'بدون عميل'; }, null);
     $('#qf', d).onsubmit = async (e) => {
@@ -109,47 +110,47 @@
     if ($('#gsd')) return;
     const d = dialog(`<div class="stack" id="gsd"><input type="search" id="gq" placeholder="ابحث عن منتج أو عميل أو مورد أو رقم فاتورة..." autocomplete="off" autofocus><div id="gr" class="stack"><p class="muted small">اكتب حرفين على الأقل.</p></div></div>`);
     let tm;
-    $('#gq', d).oninput = (e) => { clearTimeout(tm); tm = setTimeout(async () => { const v = e.target.value.trim(); if (v.length < 2) return; const { results } = await api('/api/crm/search?q=' + encodeURIComponent(v)).catch(() => ({ results: [] })); $('#gr', d).innerHTML = results.length ? results.map((r, i) => `<a class="card row" href="${r.href}" data-i="${i}" style="text-decoration:none;color:inherit"><span class="pill info">${esc(r.kind)}</span><b>${esc(r.title)}</b><span class="spacer"></span><span class="small muted">${esc(r.sub || '')}</span></a>`).join('') : '<p class="muted">مفيش نتيجة.</p>'; $$('#gr a', d).forEach((a) => (a.onclick = () => d.close())); }, 200); };
+    $('#gq', d).oninput = (e) => { clearTimeout(tm); tm = setTimeout(async () => { const v = e.target.value.trim(); if (v.length < 2) return; const { results } = await api('/api/crm/search?q=' + encodeURIComponent(v)).catch(() => ({ results: [] })); setHtml($('#gr', d), results.length ? H`${results.map((r, i) => H`<a class="card row" href="${window.safeUrl ? window.safeUrl(r.href) : r.href}" data-i="${i}" style="text-decoration:none;color:inherit"><span class="pill info">${r.kind}</span><b>${r.title}</b><span class="spacer"></span><span class="small muted">${r.sub || ''}</span></a>`)}` : H`<p class="muted">مفيش نتيجة.</p>`); $$('#gr a', d).forEach((a) => (a.onclick = () => d.close())); }, 200); };
   };
   document.addEventListener('keydown', (e) => { if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || ''))) { if (!DK.B) return; e.preventDefault(); P.search(); } });
 
   // ------------------------------------------------------------------ help center
   P.help = function (main) {
     const owner = DK.owner();
-    const R = (t, steps) => `<details class="help" open><summary>${t}</summary><ol>${steps.map((s) => `<li>${s}</li>`).join('')}</ol></details>`;
-    main.innerHTML = `<div class="page stack"><div class="page-head"><div><h1>المساعدة</h1><p class="muted small" style="margin:0">دليل التشغيل اليومي واختصارات لوحة المفاتيح وحماية البيانات.</p></div><button class="btn" id="hs" type="button">${icon('plus')} بحث سريع</button></div>
-      ${R('أبيع إزاي بسرعة داخل الكاشير؟', [
+    const RSEC = (t, steps) => `<details class="help" open><summary>${t}</summary><ol>${steps.map((s) => `<li>${s}</li>`).join('')}</ol></details>`;
+    setHtml(main, H`<div class="page stack"><div class="page-head"><div><h1>المساعدة</h1><p class="muted small" style="margin:0">دليل التشغيل اليومي واختصارات لوحة المفاتيح وحماية البيانات.</p></div><button class="btn" id="hs" type="button">${R(icon('plus'))} بحث سريع</button></div>
+      ${R(RSEC('أبيع إزاي بسرعة داخل الكاشير؟', [
         'افتح <b>الكاشير</b> (يُنصح بفتح وردية أولًا لتقفيل الدرج بدقة).',
         'لضمان أقصى سرعة، <b>لا تظهر أي منتجات إلا بعد البحث</b>: اكتب اسم المنتج أو الكود أو امسح الباركود في خانة البحث (أو اضغط <kbd class="kbd">F2</kbd> أو <kbd class="kbd">/</kbd>).',
         'استخدم سهمَي <kbd class="kbd">↑</kbd> و<kbd class="kbd">↓</kbd> للتنقل بين النتائج المطابقة، ثم <kbd class="kbd">Enter</kbd> لإضافة الصنف مباشرة إلى الفاتورة ومسح البحث تلقائيًا. يمكنك مسح البحث في أي وقت بزر <kbd class="kbd">Esc</kbd> دون فقدان الفاتورة.',
         'اختار طريقة الدفع: كاش (<kbd class="kbd">F7</kbd>)، كارت (<kbd class="kbd">F8</kbd>)، محفظة (<kbd class="kbd">F9</kbd>)، آجل (<kbd class="kbd">F10</kbd> — يتطلب اختيار عميل)، أو <b>دفع مختلط</b> (<kbd class="kbd">F11</kbd>).',
         'اضغط «تأكيد الدفع والطباعة» أو <kbd class="kbd">Ctrl+Enter</kbd>. كل فاتورة تحمل معرفًا فريدًا يمنع تكرار الخصم أو التسجيل مرتين حتى عند ضعف الاتصال.',
-      ])}
-      ${R('إزاي أتعامل مع الفواتير المعلّقة والعمل دون إنترنت؟', [
+      ]))}
+      ${R(RSEC('إزاي أتعامل مع الفواتير المعلّقة والعمل دون إنترنت؟', [
         'لتأجيل فاتورة عميل مؤقتًا وخدمة عميل آخر اضغط <b>تعليق</b> (أو <kbd class="kbd">Alt+H</kbd>).',
         'لاسترجاع أي فاتورة معلّقة اضغط <b>المعلّقة</b> (أو <kbd class="kbd">Alt+P</kbd>).',
         'عند انقطاع الإنترنت، تُحفظ فواتير الكاش/الكارت/المحفظة محليًا في شريط المزامنة وتُرفع تلقائيًا فور عودة الاتصال بدون أي تكرار (البيع الآجل والدفع المختلط يتطلبان اتصالًا بالخادم).',
-      ])}
-      ${owner ? R('أشتري بضاعة من مورد إزاي؟', ['افتح <b>المشتريات</b> ← «فاتورة شراء».', 'اختار المورد والأصناف والتكلفة، واكتب اللي دفعته دلوقتي. الباقي بيتسجل دين للمورد.', 'المخزون والتكلفة المتوسطة بيتحدّثوا لوحدهم.', 'جرّب <b>أوامر الشراء والمقارنة</b> لمعرفة أقل سعر وأفضل مورد.']) : ''}
+      ]))}
+      ${owner ? R(RSEC('أشتري بضاعة من مورد إزاي؟', ['افتح <b>المشتريات</b> ← «فاتورة شراء».', 'اختار المورد والأصناف والتكلفة، واكتب اللي دفعته دلوقتي. الباقي بيتسجل دين للمورد.', 'المخزون والتكلفة المتوسطة بيتحدّثوا لوحدهم.', 'جرّب <b>أوامر الشراء والمقارنة</b> لمعرفة أقل سعر وأفضل مورد.'])) : ''}
       <div class="card stack"><h2 style="margin:0">إزاي اليوم بيمشي؟ (الواجهة الأمامية والإدارة الخلفية)</h2><div class="small"><b>الواجهة الأمامية (المحل):</b> الكاشير، الطلبات، الفواتير، العملاء. دي شغل الكاشير طول اليوم.</div><div class="small"><b>الإدارة الخلفية:</b> المنتجات والمشتريات والموردين والحسابات والتقارير والموظفين. دي شغل المالك أو المحاسب.</div><div class="small muted">الصبح: افتح الوردية ← خلال اليوم: بيع وطلبات ← آخر اليوم: اقفل الوردية وراجع «اعمل إيه النهارده؟» في المساعد الذكي.</div></div>
-      ${DK.can('sell') ? R('عميل طلب من واتساب؟', ['الطلب بيظهر لوحده في <b>الطلبات</b> (وصوت وعدّاد أحمر).', 'راجعه وعدّل الأصناف لو محتاج، واضغط «ابدأ التجهيز».', 'لما يتجهّز اضغط <b>جاهز + مندوب</b> واكتب اسم المندوب: العميل بتوصله رسالة بالحساب.', 'لما المندوب يرجع ويسلّمك الفلوس اضغط <b>تم الاستلام</b>: وقتها بس يتسجل البيع ويتخصم المخزون.', 'لو الطلب اتلغى، اضغط «إلغاء» والمخزون مابيتأثرش.']) : ''}
-      ${R('عميل واخد آجل وعايز يسدد؟', ['افتح <b>العملاء</b> واضغط على اسمه.', 'اضغط «تحصيل» واكتب المبلغ وطريقة الدفع.', 'كشف الحساب بيتطبع أو يتبعت واتساب من نفس الشاشة.'])}
-      ${R('عميل محتمل أو صفقة كبيرة؟', ['سجّلها في <b>فرص البيع</b> وحرّكها بين المراحل.', 'اعمل <b>عرض سعر</b> وابعته واتساب.', 'لما يوافق حوّله لفاتورة من نفس العرض.'])}
-      ${owner ? R('أتأكد إن الحسابات سليمة؟', ['افتح <b>الحسابات</b>: شريط «الدفاتر سليمة» لازم يكون أخضر.', 'ميزان المراجعة والميزانية وقائمة الدخل بتتحدّث مع كل عملية بدقة القرش.', 'لو ظهر فرق، اضغط «تسوية الفروقات تلقائيًا».']) : ''}
-      ${R('إزاي أستخدم نظام المناديب وتطبيق المندوبات؟', [
+      ${DK.can('sell') ? R(RSEC('عميل طلب من واتساب؟', ['الطلب بيظهر لوحده في <b>الطلبات</b> (وصوت وعدّاد أحمر).', 'راجعه وعدّل الأصناف لو محتاج، واضغط «ابدأ التجهيز».', 'لما يتجهّز اضغط <b>جاهز + مندوب</b> واكتب اسم المندوب: العميل بتوصله رسالة بالحساب.', 'لما المندوب يرجع ويسلّمك الفلوس اضغط <b>تم الاستلام</b>: وقتها بس يتسجل البيع ويتخصم المخزون.', 'لو الطلب اتلغى، اضغط «إلغاء» والمخزون مابيتأثرش.'])) : ''}
+      ${R(RSEC('عميل واخد آجل وعايز يسدد؟', ['افتح <b>العملاء</b> واضغط على اسمه.', 'اضغط «تحصيل» واكتب المبلغ وطريقة الدفع.', 'كشف الحساب بيتطبع أو يتبعت واتساب من نفس الشاشة.']))}
+      ${R(RSEC('عميل محتمل أو صفقة كبيرة؟', ['سجّلها في <b>فرص البيع</b> وحرّكها بين المراحل.', 'اعمل <b>عرض سعر</b> وابعته واتساب.', 'لما يوافق حوّله لفاتورة من نفس العرض.']))}
+      ${owner ? R(RSEC('أتأكد إن الحسابات سليمة؟', ['افتح <b>الحسابات</b>: شريط «الدفاتر سليمة» لازم يكون أخضر.', 'ميزان المراجعة والميزانية وقائمة الدخل بتتحدّث مع كل عملية بدقة القرش.', 'لو ظهر فرق، اضغط «تسوية الفروقات تلقائيًا».'])) : ''}
+      ${R(RSEC('إزاي أستخدم نظام المناديب وتطبيق المندوبات؟', [
         'من <b>المناديب والعهدة</b> (<a href="#reps">#reps</a>) أضف كل مندوبة برقم سري PIN، واضغط <b>ربط موبايل (QR)</b> لربط هاتف واحد فقط لكل مندوبة.',
         'على موبايل المندوبة، يفتح التطبيق مباشرة على <b>البيع</b> (<a href="#rep">#rep</a>): اضغطي <b>ابدأ اليوم</b> لتفعيل التتبع أثناء العمل فقط و<b>أنهي اليوم</b> لإيقافه فورًا.',
         'البيع الآجل يُرفع تلقائيًا لطابور <b>الاعتمادات</b> لموافقة المالك، والموقع الوهمي (Fake GPS) يوقف البيع وينبّه المالك فورًا.',
         'للتثبيت الكامل وبناء ملف Android APK وتجهيز السيرفر الثابت راجع <a href="/guide" target="_blank" rel="noopener">دليل التثبيت وتشغيل الأجهزة</a>.',
-      ])}
-      ${owner ? R('أحمي بياناتي وحسابات الموظفين؟', [
+      ]))}
+      ${owner ? R(RSEC('أحمي بياناتي وحسابات الموظفين؟', [
         'من «النسخ الاحتياطي والترخيص» نزّل نسخة دورية احتياطية على جهاز آمن أو درايف.',
         'يُشترط تسجيل الدخول بـ <b>اسم المستخدم + كلمة المرور/الرقم السري</b> لكل المستخدمين (<span class="mono">owner</span> أو <span class="mono">المالك</span> للمالك، و<span class="mono">staff</span> أو اسم الموظف للكاشير) سواء في التطبيق الرئيسي أو صندوق واتساب.',
         'تُحفظ كلمات المرور ورموز الموظفين مشفّرة باستخدام <span class="mono">scrypt</span> غير المتزامن حتى لا تتباطأ استجابة الخادم أثناء الدخول المتزامن، مع إغلاق كل الجلسات الأخرى من الإعدادات في أي وقت.',
-      ]) : ''}
+      ])) : ''}
       <div class="card stack"><h2 style="margin:0">مصطلحات</h2><dl class="small" style="margin:0;display:grid;gap:6px"><div><b>آجل</b>: بيع بدون دفع كامل، والباقي دين على العميل.</div><div><b>دفع مختلط</b>: توزيع إجمالي الفاتورة بين أكثر من طريقة دفع (كاش، كارت، محفظة، إنستاباي، آجل).</div><div><b>دفعة مقدمة</b>: جزء بيدفعه العميل وقت الآجل.</div><div><b>التكلفة المتوسطة</b>: متوسط سعر شرائك للصنف، بيتحدّث مع كل فاتورة شراء.</div><div><b>الحد الأدنى</b>: الرصيد اللي تحته تظهر تنبيهات النقص.</div><div><b>ميزان المراجعة</b>: كشف بكل الحسابات، مجموع المدين فيه = مجموع الدائن.</div><div><b>فرصة بيع</b>: صفقة لسه ما اتمّتش.</div></dl></div>
       <div class="card stack"><div class="row"><h2 style="margin:0">اختصارات الكيبورد (للكمبيوتر)</h2><span class="spacer"></span><span class="small muted">اضغط <kbd class="kbd">؟</kbd> أو <kbd class="kbd">F1</kbd> في أي مكان</span></div><p class="muted small" style="margin:0">القائمة التالية محدّثة تلقائيًا لتشمل جميع اختصارات التنقل والكاشير.</p></div>
-      ${(P.shortcutsHtml ? P.shortcutsHtml() : '')}</div>`;
+      ${R(P.shortcutsHtml ? P.shortcutsHtml() : '')}</div>`);
     $('#hs', main).onclick = P.search;
   };
 })();

@@ -11,6 +11,9 @@
   const LS_BRANCH = `dukkan_sync_branch_${tenantKey}`;
   const BASE = window.DK_TENANT_BASE || (window.DK_TENANT_SLUG ? `/t/${window.DK_TENANT_SLUG}` : '');
 
+  const H = window.safeHtml;
+  const R = window.rawHtml;
+  const setHtml = window.DK_SAFE.setHtml;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (n) => Number(n || 0).toLocaleString('ar-EG-u-nu-latn', { maximumFractionDigits: 2 });
   const sdt = (iso) => {
@@ -386,13 +389,13 @@
             ? `${num(st.pendingCount)} معلّق`
             : 'متزامن';
 
-    barEl.innerHTML = `
+    setHtml(barEl, H`
       <span class="dk-sync-dot ${dotCls}" aria-hidden="true"></span>
-      <b style="white-space:nowrap">${esc(statusTxt)}</b>
-      ${st.device ? `<span class="muted xs" style="white-space:nowrap">${esc(st.device.label)}</span>` : ''}
+      <b style="white-space:nowrap">${statusTxt}</b>
+      ${st.device ? H`<span class="muted xs" style="white-space:nowrap">${st.device.label}</span>` : ''}
       <button class="btn xs" type="button" data-dksync-open>الطابور</button>
-      ${st.online ? `<button class="btn xs primary" type="button" data-dksync-now ${st.syncing ? 'disabled' : ''}>مزامنة</button>` : ''}
-    `;
+      ${st.online ? H`<button class="btn xs primary" type="button" data-dksync-now ${st.syncing ? R('disabled') : ''}>مزامنة</button>` : ''}
+    `);
     const openBtn = barEl.querySelector('[data-dksync-open]');
     if (openBtn) openBtn.onclick = () => openDrawer(st.conflictCount > 0 ? 'conflicts' : 'pending');
     const nowBtn = barEl.querySelector('[data-dksync-now]');
@@ -422,65 +425,65 @@
     const isOwner = Boolean(window.DK?.owner?.());
     const tab = state.activeTab;
 
-    let bodyHtml = '';
+    let bodyHtml = H``;
     if (tab === 'pending') {
       if (!localPending.length && !srvPending.length) {
-        bodyHtml = '<p class="small muted" style="margin:12px 0">لا توجد عمليات معلّقة حاليًا.</p>';
+        bodyHtml = H`<p class="small muted" style="margin:12px 0">لا توجد عمليات معلّقة حاليًا.</p>`;
       } else {
-        bodyHtml = [
-          ...localPending.map((ev) => `<div class="dk-sync-item">
-            <div class="row"><b>محلي: ${esc(ev.entity)}</b><span class="spacer"></span><span class="pill warn">بانتظار الرفع</span></div>
-            <div class="xs muted mono">${esc(ev.entityId)} · ${sdt(ev.createdAt)}</div>
+        bodyHtml = H`${[
+          ...localPending.map((ev) => H`<div class="dk-sync-item">
+            <div class="row"><b>محلي: ${ev.entity}</b><span class="spacer"></span><span class="pill warn">بانتظار الرفع</span></div>
+            <div class="xs muted mono">${ev.entityId} · ${R(sdt(ev.createdAt))}</div>
           </div>`),
-          ...srvPending.map((ev) => `<div class="dk-sync-item">
-            <div class="row"><b>خادم: ${esc(ev.entity)}</b><span class="spacer"></span><span class="pill warn">مراجعة</span></div>
-            <div class="xs muted">${esc(ev.applyReason || '—')}</div>
-            <div class="xs muted mono">${esc(ev.deviceId)} · ${sdt(ev.receivedAt)}</div>
+          ...srvPending.map((ev) => H`<div class="dk-sync-item">
+            <div class="row"><b>خادم: ${ev.entity}</b><span class="spacer"></span><span class="pill warn">مراجعة</span></div>
+            <div class="xs muted">${ev.applyReason || '—'}</div>
+            <div class="xs muted mono">${ev.deviceId} · ${R(sdt(ev.receivedAt))}</div>
           </div>`),
-        ].join('');
+        ]}`;
       }
     } else if (tab === 'conflicts') {
       if (!conflicts.length) {
-        bodyHtml = '<p class="small muted" style="margin:12px 0">لا توجد تعارضات أسعار بانتظار المراجعة.</p>';
+        bodyHtml = H`<p class="small muted" style="margin:12px 0">لا توجد تعارضات أسعار بانتظار المراجعة.</p>`;
       } else {
-        bodyHtml = conflicts.map((ev) => {
+        bodyHtml = H`${conflicts.map((ev) => {
           const c = ev.conflict || {};
-          return `<div class="dk-sync-item">
-            <div class="row"><b>${esc(c.productName || ev.entityId)}</b><span class="spacer"></span><span class="pill bad">تعارض سعر</span></div>
+          return H`<div class="dk-sync-item">
+            <div class="row"><b>${c.productName || ev.entityId}</b><span class="spacer"></span><span class="pill bad">تعارض سعر</span></div>
             <div class="dk-sync-cmp">
-              <div><div class="xs muted">على الخادم</div><b class="mono">${num(c.serverPrice)} ج.م</b>${c.serverCost !== undefined ? `<div class="xs muted mono">تكلفة: ${num(c.serverCost)}</div>` : ''}</div>
-              <div><div class="xs muted">الوارد من الجهاز</div><b class="mono" style="color:var(--accent-strong,#047857)">${num(c.incomingPrice)} ج.م</b>${c.incomingCost !== undefined ? `<div class="xs muted mono">تكلفة: ${num(c.incomingCost)}</div>` : ''}</div>
+              <div><div class="xs muted">على الخادم</div><b class="mono">${num(c.serverPrice)} ج.م</b>${c.serverCost !== undefined ? H`<div class="xs muted mono">تكلفة: ${num(c.serverCost)}</div>` : ''}</div>
+              <div><div class="xs muted">الوارد من الجهاز</div><b class="mono" style="color:var(--accent-strong,#047857)">${num(c.incomingPrice)} ج.م</b>${c.incomingCost !== undefined ? H`<div class="xs muted mono">تكلفة: ${num(c.incomingCost)}</div>` : ''}</div>
             </div>
-            <div class="xs muted">الجهاز: <span class="mono">${esc(ev.deviceId)}</span> · ${sdt(ev.receivedAt)}</div>
-            ${isOwner ? `<div class="row" style="gap:6px">
-              <button class="btn xs primary" type="button" data-c-id="${esc(ev.id)}" data-c-res="accept_incoming">اعتماد سعر الجهاز</button>
-              <button class="btn xs" type="button" data-c-id="${esc(ev.id)}" data-c-res="keep_server">الإبقاء على سعر الخادم</button>
-            </div>` : '<div class="xs muted">بانتظار قرار المالك.</div>'}
+            <div class="xs muted">الجهاز: <span class="mono">${ev.deviceId}</span> · ${R(sdt(ev.receivedAt))}</div>
+            ${isOwner ? H`<div class="row" style="gap:6px">
+              <button class="btn xs primary" type="button" data-c-id="${ev.id}" data-c-res="accept_incoming">اعتماد سعر الجهاز</button>
+              <button class="btn xs" type="button" data-c-id="${ev.id}" data-c-res="keep_server">الإبقاء على سعر الخادم</button>
+            </div>` : H`<div class="xs muted">بانتظار قرار المالك.</div>`}
           </div>`;
-        }).join('');
+        })}`;
       }
     } else {
       if (!recent.length) {
-        bodyHtml = '<p class="small muted" style="margin:12px 0">لا يوجد سجل مزامنة حديث.</p>';
+        bodyHtml = H`<p class="small muted" style="margin:12px 0">لا يوجد سجل مزامنة حديث.</p>`;
       } else {
-        bodyHtml = recent.slice(0, 30).map((ev) => `<div class="dk-sync-item">
-          <div class="row"><b>${esc(ev.entity)} (${esc(ev.operation)})</b><span class="spacer"></span><span class="pill ${ev.status === 'applied' ? 'good' : 'off'}">${ev.status === 'applied' ? 'مطبّق' : 'أُبقي على الخادم'}</span></div>
-          <div class="xs muted mono">${esc(ev.deviceId)} · #${num(ev.cursor)} · ${sdt(ev.resolvedAt || ev.appliedAt || ev.receivedAt)}</div>
-        </div>`).join('');
+        bodyHtml = H`${recent.slice(0, 30).map((ev) => H`<div class="dk-sync-item">
+          <div class="row"><b>${ev.entity} (${ev.operation})</b><span class="spacer"></span><span class="pill ${ev.status === 'applied' ? 'good' : 'off'}">${ev.status === 'applied' ? 'مطبّق' : 'أُبقي على الخادم'}</span></div>
+          <div class="xs muted mono">${ev.deviceId} · #${num(ev.cursor)} · ${R(sdt(ev.resolvedAt || ev.appliedAt || ev.receivedAt))}</div>
+        </div>`)}`;
       }
     }
 
-    drawerEl.innerHTML = `<aside class="dk-sync-drawer" role="dialog" aria-label="درج المزامنة والتعارضات">
+    setHtml(drawerEl, H`<aside class="dk-sync-drawer" role="dialog" aria-label="درج المزامنة والتعارضات">
       <div class="row" style="align-items:center">
         <h2 style="margin:0;font-size:18px">المزامنة والطابور</h2>
         <span class="spacer"></span>
-        <button class="btn xs primary" type="button" id="dkSyncDrawerNow" ${!state.online || state.syncing ? 'disabled' : ''}>مزامنة الآن</button>
+        <button class="btn xs primary" type="button" id="dkSyncDrawerNow" ${!state.online || state.syncing ? R('disabled') : ''}>مزامنة الآن</button>
         <button class="btn xs" type="button" id="dkSyncDrawerClose">إغلاق</button>
       </div>
       <div class="xs muted" style="display:flex;flex-wrap:wrap;gap:8px">
         <span>الحالة: <b>${state.online ? 'متصل' : 'دون إنترنت'}</b></span>
-        ${state.lastSyncAt ? `<span>آخر مزامنة: ${sdt(state.lastSyncAt)}</span>` : ''}
-        ${state.lastError ? `<span style="color:var(--bad)">${esc(state.lastError)}</span>` : ''}
+        ${state.lastSyncAt ? H`<span>آخر مزامنة: ${R(sdt(state.lastSyncAt))}</span>` : ''}
+        ${state.lastError ? H`<span style="color:var(--bad)">${state.lastError}</span>` : ''}
       </div>
       <div class="dk-sync-tabs">
         <button class="btn xs ${tab === 'pending' ? 'primary' : ''}" type="button" data-sync-tab="pending">قيد الانتظار (${num(localPending.length + srvPending.length)})</button>
@@ -488,7 +491,7 @@
         <button class="btn xs ${tab === 'recent' ? 'primary' : ''}" type="button" data-sync-tab="recent">السجل</button>
       </div>
       <div class="dk-sync-list">${bodyHtml}</div>
-    </aside>`;
+    </aside>`);
 
     drawerEl.querySelector('#dkSyncDrawerClose').onclick = closeDrawer;
     drawerEl.querySelector('#dkSyncDrawerNow').onclick = () => flush({ force: true });

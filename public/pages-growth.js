@@ -9,6 +9,9 @@
   'use strict';
   const DK = window.DK;
   const { api, $, $$, esc, num, toast, dialog } = DK;
+  const H = window.safeHtml;
+  const R = window.rawHtml;
+  const setHtml = window.DK_SAFE.setHtml;
   const P = (window.DKP = window.DKP || {});
   const cur = () => esc(DK.B?.currency || 'جنيه');
   const err = (e) => (e && e.message) || 'حدث خطأ غير متوقع';
@@ -69,7 +72,7 @@
     const isOwner = DK.owner();
     const ro = isOwner ? '' : 'disabled';
 
-    main.innerHTML = `<div class="page stack">
+    setHtml(main, H`<div class="page stack">
       <div class="page-head">
         <div>
           <h1>مصمم الفواتير والإيصالات الحي</h1>
@@ -77,7 +80,7 @@
         </div>
         <div class="row" style="gap:8px;flex-wrap:wrap">
           <button class="btn" type="button" id="rc-print-test">طباعة تجريبية</button>
-          ${isOwner ? '<button class="btn primary" type="button" id="rc-save">حفظ التصميم</button>' : ''}
+          ${isOwner ? H`<button class="btn primary" type="button" id="rc-save">حفظ التصميم</button>` : ''}
         </div>
       </div>
 
@@ -92,40 +95,40 @@
 
           <div class="grid2" style="gap:10px">
             <label class="field">لون الهوية
-              <input type="color" id="rc-color" value="${esc(state.brandColor)}" ${ro} style="height:44px;padding:4px">
+              <input type="color" id="rc-color" value="${(window.safeColor || ((c) => c))(state.brandColor, '#059669')}" ${R(ro)} style="height:44px;padding:4px">
             </label>
             <label class="field">شعار المحل
               <div class="row" style="gap:6px">
                 <label class="btn sm" style="flex:1;justify-content:center;cursor:pointer">رفع شعار مضغوط
-                  <input type="file" id="rc-logo-file" accept="image/*" hidden ${ro}>
+                  <input type="file" id="rc-logo-file" accept="image/*" hidden ${R(ro)}>
                 </label>
-                ${state.brandLogo && isOwner ? '<button class="btn sm ghost" type="button" id="rc-logo-clear">حذف</button>' : ''}
+                ${state.brandLogo && isOwner ? H`<button class="btn sm ghost" type="button" id="rc-logo-clear">حذف</button>` : ''}
               </div>
             </label>
           </div>
 
           <label class="field">سطر ترحيب أعلى الفاتورة
-            <input type="text" id="rc-header" maxlength="240" placeholder="أهلاً بك في متجرنا — جودة مضمونة" value="${esc(state.template.headerNote || '')}" ${ro}>
+            <input type="text" id="rc-header" maxlength="240" placeholder="أهلاً بك في متجرنا — جودة مضمونة" value="${state.template.headerNote || ''}" ${R(ro)}>
           </label>
           <label class="field">سياسة الاستبدال والاسترجاع
-            <textarea id="rc-policy" rows="2" maxlength="400" ${ro}>${esc(state.template.returnPolicy || '')}</textarea>
+            <textarea id="rc-policy" rows="2" maxlength="400" ${R(ro)}>${state.template.returnPolicy || ''}</textarea>
           </label>
           <label class="field">بيانات التحويل السريع (إنستاباي / فودافون كاش)
-            <input type="text" id="rc-payhint" maxlength="240" placeholder="InstaPay: store@instapay · كاش: 010XXXXXXXX" value="${esc(state.template.paymentHint || '')}" ${ro}>
+            <input type="text" id="rc-payhint" maxlength="240" placeholder="InstaPay: store@instapay · كاش: 010XXXXXXXX" value="${state.template.paymentHint || ''}" ${R(ro)}>
           </label>
           <label class="field">رسالة التذييل
-            <input type="text" id="rc-footer" maxlength="300" value="${esc(state.footer || '')}" ${ro}>
+            <input type="text" id="rc-footer" maxlength="300" value="${state.footer || ''}" ${R(ro)}>
           </label>
 
           <div class="stack" style="gap:8px;padding-top:6px;border-top:1px solid var(--line)">
             <b class="small">عناصر الإيصال الظاهرة</b>
-            <label class="row" style="justify-content:space-between">إظهار الشعار <input type="checkbox" id="t-logo" ${state.template.showLogo !== false ? 'checked' : ''} ${ro}></label>
-            <label class="row" style="justify-content:space-between">إظهار الرقم الضريبي والضريبة <input type="checkbox" id="t-tax" ${state.template.showTax !== false ? 'checked' : ''} ${ro}></label>
-            <label class="row" style="justify-content:space-between">إظهار باركود التحقق <input type="checkbox" id="t-bc" ${state.template.showBarcode !== false ? 'checked' : ''} ${ro}></label>
-            <label class="row" style="justify-content:space-between">إظهار رمز QR للمتجر والإيصال <input type="checkbox" id="t-qr" ${state.template.showQr !== false ? 'checked' : ''} ${ro}></label>
-            <label class="row" style="justify-content:space-between">إظهار رابط واتساب في الإيصال الرقمي <input type="checkbox" id="t-wa" ${state.template.showWhatsapp !== false ? 'checked' : ''} ${ro}></label>
+            <label class="row" style="justify-content:space-between">إظهار الشعار <input type="checkbox" id="t-logo" ${state.template.showLogo !== false ? R('checked') : ''} ${R(ro)}></label>
+            <label class="row" style="justify-content:space-between">إظهار الرقم الضريبي والضريبة <input type="checkbox" id="t-tax" ${state.template.showTax !== false ? R('checked') : ''} ${R(ro)}></label>
+            <label class="row" style="justify-content:space-between">إظهار باركود التحقق <input type="checkbox" id="t-bc" ${state.template.showBarcode !== false ? R('checked') : ''} ${R(ro)}></label>
+            <label class="row" style="justify-content:space-between">إظهار رمز QR للمتجر والإيصال <input type="checkbox" id="t-qr" ${state.template.showQr !== false ? R('checked') : ''} ${R(ro)}></label>
+            <label class="row" style="justify-content:space-between">إظهار رابط واتساب في الإيصال الرقمي <input type="checkbox" id="t-wa" ${state.template.showWhatsapp !== false ? R('checked') : ''} ${R(ro)}></label>
           </div>
-          ${!isOwner ? '<p class="notice warn small" style="margin:0">التعديل متاح للمالك فقط. يمكنك المعاينة والطباعة التجريبية.</p>' : ''}
+          ${!isOwner ? H`<p class="notice warn small" style="margin:0">التعديل متاح للمالك فقط. يمكنك المعاينة والطباعة التجريبية.</p>` : ''}
         </div>
 
         <div class="card" style="background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:20px;gap:12px">
@@ -133,7 +136,7 @@
           <div id="rc-preview" style="background:#fff;color:#111827;border:1px solid var(--line);border-radius:10px;padding:18px;width:100%;max-width:340px"></div>
         </div>
       </div>
-    </div>`;
+    </div>`);
 
     const buildReceiptHtml = () => {
       const m = state.template.printerMode || '80';
@@ -142,24 +145,24 @@
       const brandCol = (window.safeColor || ((c) => c))(state.brandColor, '#059669');
       const logoUrl = state.brandLogo ? (window.safeUrl || ((u) => u))(state.brandLogo) : '';
       const logoHtml = state.template.showLogo && logoUrl && logoUrl !== '#'
-        ? `<img src="${esc(logoUrl)}" alt="logo" style="max-height:${isA4 ? 54 : 44}px;max-width:120px;object-fit:contain;margin:0 auto 6px;display:block">`
+        ? H`<img src="${logoUrl}" alt="logo" style="max-height:${isA4 ? 54 : 44}px;max-width:120px;object-fit:contain;margin:0 auto 6px;display:block">`
         : '';
-      const headerNote = state.template.headerNote ? `<div style="font-size:11.5px;color:${esc(brandCol)};margin-top:4px;font-weight:600">${esc(state.template.headerNote)}</div>` : '';
-      const taxLine = state.template.showTax && state.taxId ? `<div style="font-size:11px;color:#475569">الرقم الضريبي: <span class="mono">${esc(state.taxId)}</span></div>` : '';
-      const payHint = state.template.paymentHint ? `<div style="margin-top:8px;padding:6px 8px;border:1px dashed ${esc(brandCol)};border-radius:6px;font-size:11px;text-align:center">${esc(state.template.paymentHint)}</div>` : '';
-      const policy = state.template.returnPolicy ? `<div style="margin-top:8px;font-size:10.5px;color:#475569;text-align:center;line-height:1.5">${esc(state.template.returnPolicy)}</div>` : '';
+      const headerNote = state.template.headerNote ? H`<div style="font-size:11.5px;color:${brandCol};margin-top:4px;font-weight:600">${state.template.headerNote}</div>` : '';
+      const taxLine = state.template.showTax && state.taxId ? H`<div style="font-size:11px;color:#475569">الرقم الضريبي: <span class="mono">${state.taxId}</span></div>` : '';
+      const payHint = state.template.paymentHint ? H`<div style="margin-top:8px;padding:6px 8px;border:1px dashed ${brandCol};border-radius:6px;font-size:11px;text-align:center">${state.template.paymentHint}</div>` : '';
+      const policy = state.template.returnPolicy ? H`<div style="margin-top:8px;font-size:10.5px;color:#475569;text-align:center;line-height:1.5">${state.template.returnPolicy}</div>` : '';
       const qrBlock = state.template.showQr
-        ? `<div style="margin-top:10px;text-align:center"><img src="/api/public/qr.svg?size=110&data=${sampleQr}&color=${encodeURIComponent(brandCol)}" width="88" height="88" alt="QR" style="display:inline-block"><div style="font-size:10px;color:#64748b">امسح للطلب من المتجر</div></div>`
+        ? H`<div style="margin-top:10px;text-align:center"><img src="/api/public/qr.svg?size=110&data=${sampleQr}&color=${encodeURIComponent(brandCol)}" width="88" height="88" alt="QR" style="display:inline-block"><div style="font-size:10px;color:#64748b">امسح للطلب من المتجر</div></div>`
         : '';
       const bcBlock = state.template.showBarcode
-        ? `<div style="margin-top:8px;text-align:center"><img src="/api/barcode.svg?code=INV1042" alt="barcode" style="height:28px;max-width:180px;display:inline-block"><div class="mono" style="font-size:10px;color:#64748b">INV-1042</div></div>`
+        ? H`<div style="margin-top:8px;text-align:center"><img src="/api/barcode.svg?code=INV1042" alt="barcode" style="height:28px;max-width:180px;display:inline-block"><div class="mono" style="font-size:10px;color:#64748b">INV-1042</div></div>`
         : '';
-      return `<div style="font-family:'IBM Plex Sans Arabic',sans-serif;direction:rtl;font-size:${m === '58' ? '10.5px' : isA4 ? '12.5px' : '12px'}">
-        <div style="text-align:center;border-bottom:2px solid ${esc(state.brandColor)};padding-bottom:8px;margin-bottom:8px">
+      return H`<div style="font-family:'IBM Plex Sans Arabic',sans-serif;direction:rtl;font-size:${m === '58' ? '10.5px' : isA4 ? '12.5px' : '12px'}">
+        <div style="text-align:center;border-bottom:2px solid ${brandCol};padding-bottom:8px;margin-bottom:8px">
           ${logoHtml}
-          <div style="font-weight:700;font-size:${isA4 ? '18px' : '15px'};color:${esc(state.brandColor)}">${esc(state.businessName)}</div>
-          ${state.address ? `<div style="font-size:11px;color:#475569">${esc(state.address)}</div>` : ''}
-          ${state.phone ? `<div class="mono" style="font-size:11px;color:#475569">${esc(state.phone)}</div>` : ''}
+          <div style="font-weight:700;font-size:${isA4 ? '18px' : '15px'};color:${brandCol}">${state.businessName}</div>
+          ${state.address ? H`<div style="font-size:11px;color:#475569">${state.address}</div>` : ''}
+          ${state.phone ? H`<div class="mono" style="font-size:11px;color:#475569">${state.phone}</div>` : ''}
           ${taxLine}${headerNote}
         </div>
         <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:6px">
@@ -174,12 +177,12 @@
         </table>
         <div style="display:grid;gap:3px;font-size:11.5px;padding-top:4px;border-top:1px solid #cbd5e1">
           <div style="display:flex;justify-content:space-between"><span>المجموع الفرعي</span><span class="num">175.00</span></div>
-          ${state.template.showTax ? '<div style="display:flex;justify-content:space-between"><span>الضريبة</span><span class="num">0.00</span></div>' : ''}
-          <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;color:${esc(state.brandColor)};margin-top:2px"><span>الإجمالي</span><span class="num">175.00 ${esc(state.currency)}</span></div>
+          ${state.template.showTax ? H`<div style="display:flex;justify-content:space-between"><span>الضريبة</span><span class="num">0.00</span></div>` : ''}
+          <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;color:${brandCol};margin-top:2px"><span>الإجمالي</span><span class="num">175.00 ${state.currency}</span></div>
           <div style="display:flex;justify-content:space-between;font-size:11px;color:#475569"><span>كاش: 100.00 · إنستاباي: 75.00</span><span>مدفوع ✓</span></div>
         </div>
         ${payHint}${policy}
-        <div style="margin-top:8px;text-align:center;font-weight:600;font-size:11px">${esc(state.footer)}</div>
+        <div style="margin-top:8px;text-align:center;font-weight:600;font-size:11px">${state.footer}</div>
         ${bcBlock}${qrBlock}
       </div>`;
     };
@@ -188,7 +191,7 @@
       const box = $('#rc-preview', main);
       const m = state.template.printerMode || '80';
       box.style.maxWidth = m === '58' ? '230px' : m === 'a4' ? '100%' : '320px';
-      box.innerHTML = buildReceiptHtml();
+      setHtml(box, buildReceiptHtml());
       $$('[data-mode]', main).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
     };
 
@@ -241,7 +244,7 @@
     $('#rc-print-test', main).onclick = () => {
       const p = $('#print');
       p.className = state.template.printerMode === '58' ? 'thermal58' : state.template.printerMode === 'a4' ? 'a4' : 'thermal';
-      p.innerHTML = buildReceiptHtml();
+      setHtml(p, buildReceiptHtml());
       window.print();
     };
     renderPreview();
@@ -260,7 +263,7 @@
     const list = (alerts.items || []).filter((x) => expiryFilter === 'all' || x.bucket === expiryFilter);
     const canEdit = DK.owner() || DK.can('products');
 
-    main.innerHTML = `<div class="page stack">
+    setHtml(main, H`<div class="page stack">
       <div class="page-head">
         <div>
           <h1>منبّه تواريخ الصلاحية والتصفية الذكية</h1>
@@ -268,20 +271,20 @@
         </div>
         <div class="row" style="gap:8px;flex-wrap:wrap">
           <a class="btn sm" href="#flyer">بوستر عروض التصفية</a>
-          ${DK.owner() ? '<button class="btn primary sm" type="button" id="ex-add-batch">+ تسجيل دُفعة بصلاحية</button>' : ''}
+          ${DK.owner() ? H`<button class="btn primary sm" type="button" id="ex-add-batch">+ تسجيل دُفعة بصلاحية</button>` : ''}
         </div>
       </div>
 
       <div class="grid4">
-        <div class="kpi"><span class="lbl2">إجمالي القيمة المعرّضة</span><span class="val num" style="color:var(--bad)">${num(s.totalAtRisk || 0)}</span><span class="xs muted">${cur()} (بالتكلفة)</span></div>
-        <div class="kpi"><span class="lbl2">منتهية الصلاحية</span><span class="val num" style="color:var(--bad)">${num(s.expiredCount || 0)}</span><span class="xs muted">${num(s.expiredValue || 0)} ${cur()}</span></div>
-        <div class="kpi"><span class="lbl2">خلال 7 أيام</span><span class="val num" style="color:#b45309">${num(s.d7Count || 0)}</span><span class="xs muted">${num(s.d7Value || 0)} ${cur()}</span></div>
-        <div class="kpi"><span class="lbl2">خلال 30 يوم</span><span class="val num">${num(s.d30Count || 0)}</span><span class="xs muted">${num(s.d30Value || 0)} ${cur()}</span></div>
+        <div class="kpi"><span class="lbl2">إجمالي القيمة المعرّضة</span><span class="val num" style="color:var(--bad)">${num(s.totalAtRisk || 0)}</span><span class="xs muted">${R(cur())} (بالتكلفة)</span></div>
+        <div class="kpi"><span class="lbl2">منتهية الصلاحية</span><span class="val num" style="color:var(--bad)">${num(s.expiredCount || 0)}</span><span class="xs muted">${num(s.expiredValue || 0)} ${R(cur())}</span></div>
+        <div class="kpi"><span class="lbl2">خلال 7 أيام</span><span class="val num" style="color:#b45309">${num(s.d7Count || 0)}</span><span class="xs muted">${num(s.d7Value || 0)} ${R(cur())}</span></div>
+        <div class="kpi"><span class="lbl2">خلال 30 يوم</span><span class="val num">${num(s.d30Count || 0)}</span><span class="xs muted">${num(s.d30Value || 0)} ${R(cur())}</span></div>
       </div>
 
       <div class="chips">
         ${[['all', 'الكل (' + (s.totalBatches || 0) + ')'], ['expired', 'منتهية (' + (s.expiredCount || 0) + ')'], ['d7', '≤ 7 أيام (' + (s.d7Count || 0) + ')'], ['d30', '≤ 30 يوم (' + (s.d30Count || 0) + ')'], ['d60', '31–90 يوم (' + (s.d60Count || 0) + ')']]
-          .map(([k, lbl]) => `<button class="btn sm" type="button" data-ef="${k}" aria-pressed="${expiryFilter === k}">${lbl}</button>`).join('')}
+          .map(([k, lbl]) => H`<button class="btn sm" type="button" data-ef="${k}" aria-pressed="${String(expiryFilter === k)}">${lbl}</button>`)}
       </div>
 
       <div class="table-wrap">
@@ -290,32 +293,32 @@
           <tbody>
             ${list.length ? list.map((it) => {
               const badge = it.bucket === 'expired'
-                ? '<span class="pill bad">منتهي</span>'
+                ? H`<span class="pill bad">منتهي</span>`
                 : it.bucket === 'd7'
-                  ? `<span class="pill bad">${it.daysLeft} يوم</span>`
-                  : `<span class="pill warn">${it.daysLeft} يوم</span>`;
+                  ? H`<span class="pill bad">${it.daysLeft} يوم</span>`
+                  : H`<span class="pill warn">${it.daysLeft} يوم</span>`;
               const priceCell = it.clearanceActive
-                ? `<b class="num" style="color:var(--accent)">${num(it.effectivePrice)}</b> <s class="xs muted num">${num(it.basePrice)}</s> <span class="pill good">-${it.clearancePercent}%</span>`
-                : `<span class="num">${num(it.basePrice)}</span>`;
-              return `<tr>
-                <td><b>${esc(it.productName)}</b><br><span class="xs muted">${esc(it.category)}</span></td>
-                <td class="mono small">${esc(it.batchNo)}</td>
-                <td class="mono small">${esc(it.expiryDate)}</td>
+                ? H`<b class="num" style="color:var(--accent)">${num(it.effectivePrice)}</b> <s class="xs muted num">${num(it.basePrice)}</s> <span class="pill good">-${it.clearancePercent}%</span>`
+                : H`<span class="num">${num(it.basePrice)}</span>`;
+              return H`<tr>
+                <td><b>${it.productName}</b><br><span class="xs muted">${it.category}</span></td>
+                <td class="mono small">${it.batchNo}</td>
+                <td class="mono small">${it.expiryDate}</td>
                 <td>${badge}</td>
-                <td class="num">${num(it.qty)} <span class="xs muted">${esc(it.unit)}</span></td>
+                <td class="num">${num(it.qty)} <span class="xs muted">${it.unit}</span></td>
                 <td class="num">${num(it.valueAtCost)}</td>
                 <td>${priceCell}</td>
                 <td>${canEdit && it.bucket !== 'expired'
                   ? (it.clearanceActive
-                    ? `<button class="btn sm ghost" type="button" data-clr-off="${esc(it.productId)}">إلغاء الخصم</button>`
-                    : `<button class="btn sm primary" type="button" data-clr-on="${esc(it.productId)}" data-pct="${it.suggestedPercent}" data-name="${esc(it.productName)}" data-base="${it.basePrice}">تصفية -${it.suggestedPercent}%</button>`)
-                  : (it.bucket === 'expired' ? '<span class="xs muted">سحب / إعدام</span>' : '—')}</td>
+                    ? H`<button class="btn sm ghost" type="button" data-clr-off="${it.productId}">إلغاء الخصم</button>`
+                    : H`<button class="btn sm primary" type="button" data-clr-on="${it.productId}" data-pct="${it.suggestedPercent}" data-name="${it.productName}" data-base="${it.basePrice}">تصفية -${it.suggestedPercent}%</button>`)
+                  : (it.bucket === 'expired' ? H`<span class="xs muted">سحب / إعدام</span>` : '—')}</td>
               </tr>`;
-            }).join('') : '<tr><td colspan="8" class="empty">لا توجد دُفعات مطابقة ضمن الفترة المحددة. ممتاز!</td></tr>'}
+            }) : H`<tr><td colspan="8" class="empty">لا توجد دُفعات مطابقة ضمن الفترة المحددة. ممتاز!</td></tr>`}
           </tbody>
         </table>
       </div>
-    </div>`;
+    </div>`);
 
     $$('[data-ef]', main).forEach((b) => (b.onclick = () => { expiryFilter = b.dataset.ef; P.expiry(main); }));
     $$('[data-clr-on]', main).forEach((b) => (b.onclick = () => {

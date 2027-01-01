@@ -104,30 +104,31 @@
   function printThermalFallback(sale, { businessName = 'Dukkan ERP', phone = '', currency = 'جنيه', repName = '' } = {}) {
     const pr = document.getElementById('print');
     if (!pr) return;
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const H = window.safeHtml;
+    const setHtml = window.DK_SAFE.setHtml;
     const num = (n) => Number(n || 0).toLocaleString('ar-EG-u-nu-latn', { maximumFractionDigits: 2 });
     pr.className = 'thermal58';
-    pr.innerHTML = `<div dir="rtl" style="font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif">
+    setHtml(pr, H`<div dir="rtl" style="font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif">
       <div style="text-align:center">
-        <b style="font-size:13px">${esc(businessName)}</b>
-        ${phone ? `<div>${esc(phone)}</div>` : ''}
-        <div>فاتورة #${esc(sale.no ?? 'أوفلاين')}</div>
-        <div>${esc(String(sale.at || new Date().toISOString()).slice(0, 16).replace('T', ' '))}</div>
-        ${repName ? `<div>المندوب: ${esc(repName)}</div>` : ''}
-        ${sale.customer ? `<div>العميل: ${esc(sale.customer)}</div>` : ''}
+        <b style="font-size:13px">${businessName}</b>
+        ${phone ? H`<div>${phone}</div>` : ''}
+        <div>فاتورة #${sale.no ?? 'أوفلاين'}</div>
+        <div>${String(sale.at || new Date().toISOString()).slice(0, 16).replace('T', ' ')}</div>
+        ${repName ? H`<div>المندوب: ${repName}</div>` : ''}
+        ${sale.customer ? H`<div>العميل: ${sale.customer}</div>` : ''}
       </div>
       <hr>
-      ${(sale.items || []).map((it) => `<div style="margin:3px 0"><div><b>${esc(it.name)}</b></div><div class="r"><span>${num(it.qty)} ${esc(it.unit || '')} × ${num(it.price)}</span><span>${num((Number(it.qty) || 0) * (Number(it.price) || 0))}</span></div></div>`).join('')}
+      ${(sale.items || []).map((it) => H`<div style="margin:3px 0"><div><b>${it.name}</b></div><div class="r"><span>${num(it.qty)} ${it.unit || ''} × ${num(it.price)}</span><span>${num((Number(it.qty) || 0) * (Number(it.price) || 0))}</span></div></div>`)}
       <hr>
       <div class="r"><span>المجموع</span><span>${num(sale.subtotal ?? sale.total)}</span></div>
-      ${Number(sale.discount) > 0 ? `<div class="r"><span>الخصم</span><span>-${num(sale.discount)}</span></div>` : ''}
-      ${Number(sale.tax) > 0 ? `<div class="r"><span>الضريبة</span><span>${num(sale.tax)}</span></div>` : ''}
-      <div class="r" style="font-weight:700;font-size:12px"><span>الإجمالي</span><span>${num(sale.total)} ${esc(currency)}</span></div>
-      <div class="r"><span>الدفع</span><span>${esc(sale.method === 'credit' ? 'آجل' : sale.method === 'cash' ? 'نقدي' : sale.method || 'نقدي')}</span></div>
-      ${Number(sale.creditAmount) > 0 ? `<div class="r"><span>المتبقي آجل</span><span>${num(sale.creditAmount)}</span></div>` : ''}
+      ${Number(sale.discount) > 0 ? H`<div class="r"><span>الخصم</span><span>-${num(sale.discount)}</span></div>` : ''}
+      ${Number(sale.tax) > 0 ? H`<div class="r"><span>الضريبة</span><span>${num(sale.tax)}</span></div>` : ''}
+      <div class="r" style="font-weight:700;font-size:12px"><span>الإجمالي</span><span>${num(sale.total)} ${currency}</span></div>
+      <div class="r"><span>الدفع</span><span>${sale.method === 'credit' ? 'آجل' : sale.method === 'cash' ? 'نقدي' : sale.method || 'نقدي'}</span></div>
+      ${Number(sale.creditAmount) > 0 ? H`<div class="r"><span>المتبقي آجل</span><span>${num(sale.creditAmount)}</span></div>` : ''}
       <hr>
       <div style="text-align:center">شكرًا لتعاملكم معنا</div>
-    </div>`;
+    </div>`);
     window.print();
   }
 

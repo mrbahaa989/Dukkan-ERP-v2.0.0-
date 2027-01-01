@@ -2,6 +2,9 @@
 (function () {
   'use strict';
   const { api, $, $$, esc, num, toast, dialog, confirmDialog, loc } = DK;
+  const H = window.safeHtml;
+  const R = window.rawHtml;
+  const setHtml = window.DK_SAFE.setHtml;
 
   function fmtBytes(n) {
     const b = Number(n || 0);
@@ -54,7 +57,7 @@
 
   function pill(ok, okText, offText, warnIfOff) {
     const cls = ok ? 'good' : (warnIfOff ? 'warn' : 'off');
-    return `<span class="pill ${cls}">${esc(ok ? okText : offText)}</span>`;
+    return H`<span class="pill ${cls}">${ok ? okText : offText}</span>`;
   }
 
   async function openCsvImportPreview(file, onDone) {
@@ -141,7 +144,7 @@
 
   async function renderOpsAndSessions(container) {
     if (!container) return;
-    container.innerHTML = '<div class="card"><p class="small muted" style="margin:0">جاري تحميل حالة التشغيل والجلسات...</p></div>';
+    setHtml(container, H`<div class="card"><p class="small muted" style="margin:0">جاري تحميل حالة التشغيل والجلسات...</p></div>`);
     let health;
     let sessionsResp;
     try {
@@ -150,7 +153,7 @@
         api('/api/sessions'),
       ]);
     } catch (err) {
-      container.innerHTML = `<div class="card"><h2 style="margin-top:0">حالة التشغيل والجلسات النشطة</h2><p class="small err" style="margin:0">${esc(err.message || 'تعذر تحميل البيانات')}</p></div>`;
+      setHtml(container, H`<div class="card"><h2 style="margin-top:0">حالة التشغيل والجلسات النشطة</h2><p class="small err" style="margin:0">${err.message || 'تعذر تحميل البيانات'}</p></div>`);
       return;
     }
 
@@ -160,7 +163,7 @@
       : 'لا توجد نسخ بعد';
     const licClass = health.licenseStatus === 'expired' ? 'bad' : health.licenseStatus === 'trial' ? 'warn' : 'good';
 
-    container.innerHTML = `<div class="stack" style="max-width:780px">
+    setHtml(container, H`<div class="stack" style="max-width:780px">
       <div id="saas-billing-root"></div>
       <section class="card stack">
         <div class="row" style="align-items:center">
@@ -169,23 +172,23 @@
           <button class="btn sm" type="button" id="opsRefreshBtn">تحديث</button>
         </div>
         <div class="grid4">
-          <div class="card stat"><b>${esc(health.storage || 'sqlite')}</b><span>التخزين · ${esc(fmtBytes(health.dbBytes))}</span></div>
+          <div class="card stat"><b>${health.storage || 'sqlite'}</b><span>التخزين · ${fmtBytes(health.dbBytes)}</span></div>
           <div class="card stat"><b>${num(health.productsCount)}</b><span>منتج · ${num(health.salesCount)} فاتورة</span></div>
           <div class="card stat"><b>${num(health.activeSessions)}</b><span>جلسة نشطة</span></div>
           <div class="card stat"><b>${num(health.backupsCount)}</b><span>نسخ احتياطية</span></div>
         </div>
         <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
-          <span class="small muted">آخر نسخة احتياطية: <b>${esc(backupText)}</b></span>
-          ${health.backupStale ? '<span class="pill warn">تجاوزت 48 ساعة</span>' : '<span class="pill good">حديثة</span>'}
-          <span class="small muted">· وقت التشغيل: <b>${esc(fmtUptime(health.uptimeSec))}</b></span>
+          <span class="small muted">آخر نسخة احتياطية: <b>${backupText}</b></span>
+          ${health.backupStale ? H`<span class="pill warn">تجاوزت 48 ساعة</span>` : H`<span class="pill good">حديثة</span>`}
+          <span class="small muted">· وقت التشغيل: <b>${fmtUptime(health.uptimeSec)}</b></span>
         </div>
         <div class="row" style="flex-wrap:wrap;gap:8px">
           <span class="small muted">التكاملات:</span>
           ${pill(health.etaConfigured, 'الفاتورة الإلكترونية مهيّأة', 'الفاتورة الإلكترونية غير مهيّأة')}
           ${pill(health.whatsappConfigured, 'واتساب مهيّأ', 'واتساب غير مهيّأ')}
           ${pill(health.geminiConfigured, 'الذكاء الاصطناعي مهيّأ', 'الذكاء الاصطناعي غير مهيّأ')}
-          <span class="pill ${licClass}">الترخيص: ${esc(licLabel(health.licenseStatus, health.licenseDaysLeft))}</span>
-          ${health.licenseRemoteConfigured ? '<span class="pill good">تحقق خادم الترخيص مفعّل</span>' : '<span class="pill off">تحقق محلي</span>'}
+          <span class="pill ${licClass}">الترخيص: ${licLabel(health.licenseStatus, health.licenseDaysLeft)}</span>
+          ${health.licenseRemoteConfigured ? H`<span class="pill good">تحقق خادم الترخيص مفعّل</span>` : H`<span class="pill off">تحقق محلي</span>`}
         </div>
       </section>
 
@@ -194,19 +197,19 @@
           <h2 style="margin:0">الأجهزة والجلسات النشطة</h2>
           <span class="muted small">(${num(sessions.length)})</span>
         </div>
-        ${sessions.length ? `<div class="table-wrap"><table style="min-width:0">
+        ${sessions.length ? H`<div class="table-wrap"><table style="min-width:0">
           <thead><tr><th>المستخدم</th><th>الدور</th><th>الجهاز / المتصفح</th><th>آخر نشاط</th><th></th></tr></thead>
-          <tbody>${sessions.map((s) => `<tr>
-            <td><b>${esc(s.name || s.uid)}</b>${s.current ? ' <span class="pill good">هذا الجهاز</span>' : ''}</td>
-            <td class="small">${esc(s.label || s.role || '—')}</td>
-            <td class="small muted" title="${esc(s.ua || '')}">${esc(shortUa(s.ua))}</td>
-            <td class="small muted">${esc(fmtDateTime(s.lastSeenAt))}</td>
-            <td class="num"><button class="btn xs danger" type="button" data-revoke-session="${esc(s.id)}" data-is-current="${s.current ? '1' : '0'}">إنهاء</button></td>
-          </tr>`).join('')}</tbody>
-        </table></div>` : '<p class="small muted" style="margin:0">لا توجد جلسات نشطة.</p>'}
+          <tbody>${sessions.map((s) => H`<tr>
+            <td><b>${s.name || s.uid}</b>${s.current ? H` <span class="pill good">هذا الجهاز</span>` : ''}</td>
+            <td class="small">${s.label || s.role || '—'}</td>
+            <td class="small muted" title="${s.ua || ''}">${shortUa(s.ua)}</td>
+            <td class="small muted">${fmtDateTime(s.lastSeenAt)}</td>
+            <td class="num"><button class="btn xs danger" type="button" data-revoke-session="${s.id}" data-is-current="${s.current ? '1' : '0'}">إنهاء</button></td>
+          </tr>`)}</tbody>
+        </table></div>` : H`<p class="small muted" style="margin:0">لا توجد جلسات نشطة.</p>`}
       </section>
       <div id="enterprise-ops-root"></div>
-    </div>`;
+    </div>`);
 
     const refreshBtn = $('#opsRefreshBtn', container);
     if (refreshBtn) refreshBtn.onclick = () => renderOpsAndSessions(container);

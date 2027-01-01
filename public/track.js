@@ -1,6 +1,7 @@
 (() => {
   const $ = (s) => document.querySelector(s);
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const H = window.safeHtml;
+  const setHtml = window.DK_SAFE.setHtml;
   const i18n = window.DK_I18N;
   const t = (k, fb) => (i18n ? i18n.t(k, fb) : (fb || k));
   const loc = () => (i18n?.getLang() === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn');
@@ -83,7 +84,7 @@
     }
     const safeLogo = /^(https?:\/\/|\/|data:image\/(?:png|jpeg|webp|svg\+xml);)/i.test(String(d.brandLogo || '').trim()) ? String(d.brandLogo).trim() : '';
     if (safeLogo) {
-      $('#navLogo').innerHTML = `<img src="${esc(safeLogo)}" alt="${esc(d.businessName || '')}" referrerpolicy="no-referrer">`;
+      setHtml($('#navLogo'), H`<img src="${safeLogo}" alt="${d.businessName || ''}" referrerpolicy="no-referrer">`);
     } else {
       $('#navLogo').textContent = (d.businessName || 'د').trim().charAt(0) || 'د';
     }
@@ -99,21 +100,24 @@
     const metaParts = [];
     const pm = String(ord.paymentMethod || 'cod');
     const ps = String(ord.paymentStatus || (pm === 'cod' ? 'cod' : 'pending_verification'));
-    metaParts.push(`<span>${esc(t('storePayMethodLabel'))}: <strong>${esc(t('payMethod_' + pm, pm))}</strong></span>`);
-    metaParts.push(`<span>${esc(t('trackPayLabel'))}: <span class="status-badge ${payStatusClass(ps)}">${esc(t('payStatus_' + ps, ps))}</span></span>`);
-    if (ord.paymentRef) metaParts.push(`<span>Ref: <strong class="mono">${esc(ord.paymentRef)}</strong></span>`);
-    if (ord.zoneName) metaParts.push(`<span>${esc(t('trackZone'))}: <strong>${esc(ord.zoneName)}</strong></span>`);
-    if (ord.etaMinutes) metaParts.push(`<span>${esc(t('trackEta'))}: <strong class="num">~${fmt(ord.etaMinutes)} ${esc(t('trackMinutes'))}</strong></span>`);
-    $('#ordMetaRow').innerHTML = metaParts.join('');
+    metaParts.push(H`<span>${t('storePayMethodLabel')}: <strong>${t('payMethod_' + pm, pm)}</strong></span>`);
+    metaParts.push(H`<span>${t('trackPayLabel')}: <span class="status-badge ${payStatusClass(ps)}">${t('payStatus_' + ps, ps)}</span></span>`);
+    if (ord.paymentRef) metaParts.push(H`<span>Ref: <strong class="mono">${ord.paymentRef}</strong></span>`);
+    if (ord.zoneName) metaParts.push(H`<span>${t('trackZone')}: <strong>${ord.zoneName}</strong></span>`);
+    if (ord.etaMinutes) metaParts.push(H`<span>${t('trackEta')}: <strong class="num">~${fmt(ord.etaMinutes)} ${t('trackMinutes')}</strong></span>`);
+    setHtml($('#ordMetaRow'), H`${metaParts}`);
 
     const steps = [t('step_received'), t('step_preparing'), t('step_shipping'), t('step_delivered')];
-    $('#timeline').innerHTML = steps.map((label, idx) => {
-      const cls = stInfo.step === -1 ? '' : idx < stInfo.step ? 'done' : idx === stInfo.step ? 'active' : '';
-      return `<div class="tstep ${cls}">
-        <div class="tstep-dot">${idx < stInfo.step && stInfo.step !== -1 ? '✓' : idx + 1}</div>
-        <span>${esc(label)}</span>
-      </div>`;
-    }).join('');
+    setHtml(
+      $('#timeline'),
+      H`${steps.map((label, idx) => {
+        const cls = stInfo.step === -1 ? '' : idx < stInfo.step ? 'done' : idx === stInfo.step ? 'active' : '';
+        return H`<div class="tstep ${cls}">
+          <div class="tstep-dot">${idx < stInfo.step && stInfo.step !== -1 ? '✓' : idx + 1}</div>
+          <span>${label}</span>
+        </div>`;
+      })}`
+    );
 
     const isEn = i18n?.getLang() === 'en';
     const waMsg = isEn
@@ -128,40 +132,41 @@
       waBtn.style.display = 'none';
     }
 
-    $('#ordItems').innerHTML = (ord.items || [])
-      .map(
-        (i) => `<tr>
-        <td>${esc(i.name)}</td>
-        <td class="num">${fmt(i.qty)}</td>
-        <td class="num">${fmt(Number(i.qty) * Number(i.price))} ${esc(cur)}</td>
-      </tr>`
-      )
-      .join('');
+    setHtml(
+      $('#ordItems'),
+      H`${(ord.items || []).map(
+        (i) => H`<tr>
+          <td>${i.name}</td>
+          <td class="num">${fmt(i.qty)}</td>
+          <td class="num">${fmt(Number(i.qty) * Number(i.price))} ${cur}</td>
+        </tr>`
+      )}`
+    );
 
-    const sums = [`<div class="sum-row"><span>${esc(t('storeSubtotal'))}</span><span class="num">${fmt(ord.subtotal)} ${esc(cur)}</span></div>`];
+    const sums = [H`<div class="sum-row"><span>${t('storeSubtotal')}</span><span class="num">${fmt(ord.subtotal)} ${cur}</span></div>`];
     if (Number(ord.discount) > 0) {
-      sums.push(`<div class="sum-row" style="color:var(--a-dark)"><span>${esc(t('storeDiscount'))}${ord.couponCode ? ` (${esc(ord.couponCode)})` : ''}</span><span class="num">−${fmt(ord.discount)} ${esc(cur)}</span></div>`);
+      sums.push(H`<div class="sum-row" style="color:var(--a-dark)"><span>${t('storeDiscount')}${ord.couponCode ? ` (${ord.couponCode})` : ''}</span><span class="num">−${fmt(ord.discount)} ${cur}</span></div>`);
     }
     if (Number(ord.deliveryFee) > 0) {
-      sums.push(`<div class="sum-row"><span>${esc(t('storeDelivery'))}</span><span class="num">${fmt(ord.deliveryFee)} ${esc(cur)}</span></div>`);
+      sums.push(H`<div class="sum-row"><span>${t('storeDelivery')}</span><span class="num">${fmt(ord.deliveryFee)} ${cur}</span></div>`);
     }
-    sums.push(`<div class="sum-row total"><span>${esc(t('storeTotal'))}</span><span class="num">${fmt(ord.total)} ${esc(cur)}</span></div>`);
-    $('#ordSums').innerHTML = sums.join('');
+    sums.push(H`<div class="sum-row total"><span>${t('storeTotal')}</span><span class="num">${fmt(ord.total)} ${cur}</span></div>`);
+    setHtml($('#ordSums'), H`${sums}`);
 
     const hist = Array.isArray(ord.history) && ord.history.length ? ord.history : [{ status: ord.status, at: ord.createdAt }];
-    $('#ordHistory').innerHTML = [...hist]
-      .reverse()
-      .map((h) => {
+    setHtml(
+      $('#ordHistory'),
+      H`${[...hist].reverse().map((h) => {
         const hs = statusInfo(h.status).label;
-        return `<div class="history-row">
+        return H`<div class="history-row">
           <div>
-            <strong>${esc(hs)}</strong>
-            ${h.note ? `<div style="font-size:12.5px;color:var(--muted)">${esc(h.note)}</div>` : ''}
+            <strong>${hs}</strong>
+            ${h.note ? H`<div style="font-size:12.5px;color:var(--muted)">${h.note}</div>` : ''}
           </div>
-          <span class="num" style="color:var(--muted);font-size:12.5px;white-space:nowrap">${esc(fmtDate(h.at))}</span>
+          <span class="num" style="color:var(--muted);font-size:12.5px;white-space:nowrap">${fmtDate(h.at)}</span>
         </div>`;
-      })
-      .join('');
+      })}`
+    );
 
     $('#resultArea').style.display = 'block';
     schedulePoll(stInfo.step);

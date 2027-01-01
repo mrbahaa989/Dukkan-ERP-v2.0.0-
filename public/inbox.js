@@ -1,6 +1,8 @@
 (() => {
   const $ = (s) => document.querySelector(s);
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const H = window.safeHtml;
+  const R = window.rawHtml;
+  const setHtml = window.DK_SAFE.setHtml;
   let conversations = new Map(); let selected = '';
   async function api(url, options = {}) {
     const r = await fetch(url, { credentials: 'same-origin', ...options, headers: { ...(options.body ? {'content-type':'application/json'} : {}), ...(options.headers || {}) } });
@@ -22,12 +24,20 @@
   function render() {
     const keys = [...conversations.keys()];
     if (!selected || !conversations.has(selected)) selected = keys[0] || '';
-    $('#contacts').innerHTML = keys.length ? keys.map(phone => `<button type="button" data-phone="${esc(phone)}" class="${phone === selected ? 'active' : ''}">${esc(phone)} · ${conversations.get(phone).length}</button>`).join('') : '<span class="muted">لا توجد رسائل بعد.</span>';
+    setHtml(
+      $('#contacts'),
+      keys.length
+        ? H`${keys.map((phone) => H`<button type="button" data-phone="${phone}" class="${phone === selected ? 'active' : ''}">${phone} · ${conversations.get(phone).length}</button>`)}`
+        : R('<span class="muted">لا توجد رسائل بعد.</span>')
+    );
     $('#contacts').querySelectorAll('button').forEach(b => b.onclick = () => { selected = b.dataset.phone; render(); });
     $('#phone').textContent = selected;
     $('#conversation').textContent = selected ? 'محادثة العميل' : 'اختر محادثة';
     const list = selected ? conversations.get(selected) : [];
-    $('#messages').innerHTML = list.map(m => `<div class="msg ${m.direction === 'outbound' ? 'out' : ''}">${esc(m.text || `[${m.type || 'رسالة'}]`)}<div class="small muted">${esc(m.direction === 'outbound' ? 'دكان' : (m.contactName || 'العميل'))} · ${esc(m.status || 'وصلت')}</div></div>`).join('');
+    setHtml(
+      $('#messages'),
+      H`${list.map((m) => H`<div class="msg ${m.direction === 'outbound' ? 'out' : ''}">${m.text || `[${m.type || 'رسالة'}]`}<div class="small muted">${m.direction === 'outbound' ? 'دكان' : (m.contactName || 'العميل')} · ${m.status || 'وصلت'}</div></div>`)}`
+    );
     $('#messages').scrollTop = $('#messages').scrollHeight;
   }
   async function load() {

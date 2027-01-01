@@ -158,9 +158,9 @@
       }
     } catch { /* ignore invalid session quote */ }
 
-    main.innerHTML = `<div class="page"><div class="pos">
+    setHtml(main, html`<div class="page"><div class="pos">
       <section class="stack"><div id="shiftbar"></div>
-        <form class="scan" id="sf" role="search"><input type="search" id="sc" placeholder="${t('scanPh')}" autocomplete="off" aria-label="${t('scanPh')}" aria-controls="tiles" aria-autocomplete="list" style="flex:1">${warehouses.length > 1 ? `<select id="posBranch" aria-label="الفرع" style="min-height:42px;max-width:170px">${warehouses.map((w) => `<option value="${esc(w.id)}" ${w.id === activeWhId ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>` : ''}<button class="btn" type="button" id="cam">${icon('camera')} ${t('camera')}</button></form>
+        <form class="scan" id="sf" role="search"><input type="search" id="sc" placeholder="${t('scanPh')}" autocomplete="off" aria-label="${t('scanPh')}" aria-controls="tiles" aria-autocomplete="list" style="flex:1">${warehouses.length > 1 ? html`<select id="posBranch" aria-label="الفرع" style="min-height:42px;max-width:170px">${warehouses.map((w) => html`<option value="${w.id}" ${raw(w.id === activeWhId ? 'selected' : '')}>${w.name}</option>`)}</select>` : ''}<button class="btn" type="button" id="cam">${raw(icon('camera'))} ${t('camera')}</button></form>
         <div id="posLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
         <div id="camBox"></div>
         <div id="bundlesBox"></div>
@@ -168,7 +168,7 @@
         <div class="row" id="tilehint" style="flex-wrap:wrap;gap:8px"></div>
         <div class="grid-p" id="tiles" role="listbox" aria-label="نتائج البحث"></div></section>
       <aside class="card cart" id="cart" aria-label="فاتورة البيع"></aside></div>
-      <button class="cartbar" id="cartbar" type="button" hidden></button></div>`;
+      <button class="cartbar" id="cartbar" type="button" hidden></button></div>`);
 
     const applyActive = (nextIdx) => {
       const items = $$('[data-p]:not([disabled])', $('#tiles'));
@@ -452,29 +452,29 @@
       setHtml(bar, html`${raw(icon('cart'))}<span>الفاتورة (${num(n)})</span><span class="spacer"></span><span>${num(tot.total)} ${B.currency || ''}</span>`);
     }
     const heldN = held().length;
-    box.innerHTML = `<div class="sheet-grip"></div>
-      <div class="row"><h2 style="margin:0">فاتورة البيع</h2><span class="spacer"></span>${heldN ? `<button class="btn xs" type="button" id="held">المعلّقة (${heldN})</button>` : ''}${cart.length ? `<button class="btn xs soft" type="button" id="hold" title="علّق الفاتورة وابدأ فاتورة جديدة">تعليق</button>` : ''}${cart.length ? `<button class="btn xs" type="button" id="clr">${t('clear')}</button>` : ''}<button class="btn xs sheet-x" type="button" id="cx" aria-label="إغلاق">✕</button></div>
-      <button class="btn custbtn sm" type="button" id="cu"><span>${icon('users')} ${cust ? `<b>${esc(cust.name)}</b>` : 'العميل: نقدي (بدون تسجيل)'}</span><span class="xs muted">${cust ? 'تغيير' : 'اختيار / إضافة'}</span></button>
-      ${cust && cust.balance ? `<div class="notice small ${cust.balance > 0 ? 'warn' : 'good'}">${cust.balance > 0 ? 'عليه مستحقات' : 'له رصيد'}: <b>${num(Math.abs(cust.balance))}</b>${cust.creditLimit ? ` · حد الائتمان ${num(cust.creditLimit)}` : ''}</div>` : ''}
-      ${B.loyalty?.on && cust && cust.points > 0 ? `<div class="notice small good row" style="gap:8px"><span class="grow">نقاط ${esc(cust.name)}: <b>${num(cust.points)}</b> (القيمة ${num(B.loyalty.pointValue)}/نقطة)</span><label class="row xs" style="gap:4px">استخدم<input type="number" id="rpi" min="0" max="${cust.points}" step="1" value="${rp || ''}" style="width:66px;min-height:32px"></label></div>` : ''}
-      <div class="cart-lines">${cart.length ? cart.map((l, i) => `<div class="line"><span><b>${esc(l.name)}</b><br><span class="xs muted">${num(l.price)} × ${num(l.qty)} = ${num(l.price * l.qty)}</span>${!l.bundleId && isWeighted(l) ? `<div class="line-w">${[0.125, 0.25, 0.5, 1].map((w) => `<button type="button" data-wq="${i}" data-wv="${w}">${w === 0.125 ? 'ثمن' : w === 0.25 ? 'ربع' : w === 0.5 ? 'نصف' : '1 كجم'}</button>`).join('')}</div>` : ''}</span><span class="qty"><button type="button" data-dec="${i}" aria-label="نقص">−</button><input type="number" min="0" step="any" value="${l.qty}" data-q="${i}" aria-label="الكمية"><button type="button" data-inc="${i}" aria-label="زيادة">+</button></span><button class="btn xs ghost" type="button" data-rm="${i}" aria-label="حذف">✕</button></div>`).join('') : `<div class="empty small"><b>الفاتورة فارغة</b>ابحث عن منتج أو امسح الباركود</div>`}</div>
+    setHtml(box, html`<div class="sheet-grip"></div>
+      <div class="row"><h2 style="margin:0">فاتورة البيع</h2><span class="spacer"></span>${heldN ? html`<button class="btn xs" type="button" id="held">المعلّقة (${heldN})</button>` : ''}${cart.length ? html`<button class="btn xs soft" type="button" id="hold" title="علّق الفاتورة وابدأ فاتورة جديدة">تعليق</button>` : ''}${cart.length ? html`<button class="btn xs" type="button" id="clr">${t('clear')}</button>` : ''}<button class="btn xs sheet-x" type="button" id="cx" aria-label="إغلاق">✕</button></div>
+      <button class="btn custbtn sm" type="button" id="cu"><span>${raw(icon('users'))} ${cust ? html`<b>${cust.name}</b>` : 'العميل: نقدي (بدون تسجيل)'}</span><span class="xs muted">${cust ? 'تغيير' : 'اختيار / إضافة'}</span></button>
+      ${cust && cust.balance ? html`<div class="notice small ${cust.balance > 0 ? 'warn' : 'good'}">${cust.balance > 0 ? 'عليه مستحقات' : 'له رصيد'}: <b>${num(Math.abs(cust.balance))}</b>${cust.creditLimit ? ` · حد الائتمان ${num(cust.creditLimit)}` : ''}</div>` : ''}
+      ${B.loyalty?.on && cust && cust.points > 0 ? html`<div class="notice small good row" style="gap:8px"><span class="grow">نقاط ${cust.name}: <b>${num(cust.points)}</b> (القيمة ${num(B.loyalty.pointValue)}/نقطة)</span><label class="row xs" style="gap:4px">استخدم<input type="number" id="rpi" min="0" max="${cust.points}" step="1" value="${rp || ''}" style="width:66px;min-height:32px"></label></div>` : ''}
+      <div class="cart-lines">${cart.length ? cart.map((l, i) => html`<div class="line"><span><b>${l.name}</b><br><span class="xs muted">${num(l.price)} × ${num(l.qty)} = ${num(l.price * l.qty)}</span>${!l.bundleId && isWeighted(l) ? html`<div class="line-w">${[0.125, 0.25, 0.5, 1].map((w) => html`<button type="button" data-wq="${i}" data-wv="${w}">${w === 0.125 ? 'ثمن' : w === 0.25 ? 'ربع' : w === 0.5 ? 'نصف' : '1 كجم'}</button>`)}</div>` : ''}</span><span class="qty"><button type="button" data-dec="${i}" aria-label="نقص">−</button><input type="number" min="0" step="any" value="${l.qty}" data-q="${i}" aria-label="الكمية"><button type="button" data-inc="${i}" aria-label="زيادة">+</button></span><button class="btn xs ghost" type="button" data-rm="${i}" aria-label="حذف">✕</button></div>`) : html`<div class="empty small"><b>الفاتورة فارغة</b>ابحث عن منتج أو امسح الباركود</div>`}</div>
       <div id="posCrossSell"></div>
-      <div class="row nowrap" style="gap:6px"><input type="text" id="cp-in" class="ltr" placeholder="كود كوبون خصم..." value="${esc(couponCode)}" style="min-height:38px;font-size:.86rem"><button class="btn sm soft" type="button" id="cp-apply">تطبيق</button>${couponCode ? `<button class="btn xs ghost" type="button" id="cp-clr">✕</button>` : ''}</div>
-      ${couponDiscount > 0 ? `<div class="row xs" style="color:var(--good);font-weight:700"><span>خصم الكوبون (${esc(couponCode)})</span><span class="spacer"></span><span>− ${num(couponDiscount)}</span></div>` : ''}
+      <div class="row nowrap" style="gap:6px"><input type="text" id="cp-in" class="ltr" placeholder="كود كوبون خصم..." value="${couponCode}" style="min-height:38px;font-size:.86rem"><button class="btn sm soft" type="button" id="cp-apply">تطبيق</button>${couponCode ? html`<button class="btn xs ghost" type="button" id="cp-clr">✕</button>` : ''}</div>
+      ${couponDiscount > 0 ? html`<div class="row xs" style="color:var(--good);font-weight:700"><span>خصم الكوبون (${couponCode})</span><span class="spacer"></span><span>− ${num(couponDiscount)}</span></div>` : ''}
       <div class="row small"><span>${t('subtotal')}</span><span class="spacer"></span><span class="num">${num(tot.subtotal)}</span></div>
       <div class="row small"><label for="ds">${t('discount')}</label><span class="spacer"></span><input type="number" id="ds" min="0" step="any" value="${disc || ''}" style="width:105px;min-height:36px"></div>
-      ${tot.tax ? `<div class="row small"><span>${t('tax')} ${B.taxIncluded ? '(مضمنة)' : ''}</span><span class="spacer"></span><span class="num">${num(tot.tax)}</span></div>` : ''}
+      ${tot.tax ? html`<div class="row small"><span>${t('tax')} ${B.taxIncluded ? '(مضمنة)' : ''}</span><span class="spacer"></span><span class="num">${num(tot.tax)}</span></div>` : ''}
       <div class="row"><b>${t('total')}</b><span class="spacer"></span><span class="total">${num(tot.total)}</span></div>
-      <div class="methods" style="flex-wrap:wrap">${[['cash', 'كاش'], ['card', 'كارت'], ['wallet', 'محفظة'], ['instapay', 'إنستاباي'], ['credit', 'آجل'], ['mixed', 'مختلط']].map(([m, l]) => `<button class="btn sm" type="button" data-m="${m}" aria-pressed="${payMethod === m}">${l}</button>`).join('')}</div>
-      ${payMethod === 'cash' ? `<div class="grid2"><label class="field xs">المبلغ المستلم<input type="number" id="rc" min="0" step="any" inputmode="decimal" style="min-height:40px"></label><div class="field xs">الباقي للعميل<b id="chg" class="total" style="font-size:1.35rem">0</b></div></div><div class="quick-cash"><button type="button" data-qc="${tot.total}">بالضبط</button>${[50, 100, 200, 500, 1000].map((v) => `<button type="button" data-qc="${v}">${v}</button>`).join('')}</div>`
-        : payMethod === 'mixed' ? `<div class="card stack" style="gap:6px;padding:10px;background:var(--bg)">
+      <div class="methods" style="flex-wrap:wrap">${[['cash', 'كاش'], ['card', 'كارت'], ['wallet', 'محفظة'], ['instapay', 'إنستاباي'], ['credit', 'آجل'], ['mixed', 'مختلط']].map(([m, l]) => html`<button class="btn sm" type="button" data-m="${m}" aria-pressed="${payMethod === m}">${l}</button>`)}</div>
+      ${payMethod === 'cash' ? html`<div class="grid2"><label class="field xs">المبلغ المستلم<input type="number" id="rc" min="0" step="any" inputmode="decimal" style="min-height:40px"></label><div class="field xs">الباقي للعميل<b id="chg" class="total" style="font-size:1.35rem">0</b></div></div><div class="quick-cash"><button type="button" data-qc="${tot.total}">بالضبط</button>${[50, 100, 200, 500, 1000].map((v) => html`<button type="button" data-qc="${v}">${v}</button>`)}</div>`
+        : payMethod === 'mixed' ? html`<div class="card stack" style="gap:6px;padding:10px;background:var(--bg)">
           <div class="xs muted">وزّع الإجمالي (<b class="num">${num(tot.total)}</b>) على أكثر من طريقة دفع:</div>
-          ${[['cash', 'كاش'], ['instapay', 'إنستاباي'], ['wallet', 'محفظة'], ['card', 'كارت'], ['credit', 'آجل (على العميل)']].map(([sm, sl]) => `<div class="row xs" style="gap:6px"><span style="width:95px">${sl}</span><input type="number" min="0" step="any" inputmode="decimal" data-sp="${sm}" value="${splitRows[sm] || ''}" placeholder="0" style="flex:1;min-height:36px"></div>`).join('')}
+          ${[['cash', 'كاش'], ['instapay', 'إنستاباي'], ['wallet', 'محفظة'], ['card', 'كارت'], ['credit', 'آجل (على العميل)']].map(([sm, sl]) => html`<div class="row xs" style="gap:6px"><span style="width:95px">${sl}</span><input type="number" min="0" step="any" inputmode="decimal" data-sp="${sm}" value="${splitRows[sm] || ''}" placeholder="0" style="flex:1;min-height:36px"></div>`)}
           <div class="row xs" style="justify-content:space-between;padding-top:4px;border-top:1px dashed var(--line)"><span>المتبقي للتوزيع:</span><b id="sp-rem" class="num">0</b></div>
-          ${!cust ? '<div class="xs muted">ملاحظة: الجزء الآجل يتطلب اختيار عميل أولًا.</div>' : ''}
+          ${!cust ? html`<div class="xs muted">ملاحظة: الجزء الآجل يتطلب اختيار عميل أولًا.</div>` : ''}
         </div>`
-        : credit ? `<div class="grid2"><label class="field xs">دفعة مقدمة (اختياري)<input type="number" id="dp" min="0" step="any" inputmode="decimal" value="${down || ''}" style="min-height:40px"></label><div class="field xs">على حساب العميل<b id="rem" class="total" style="font-size:1.35rem">${num(Math.max(0, tot.total - down))}</b></div></div>${cust ? '' : '<p class="notice warn xs" style="margin:0">اختر العميل أولاً لتسجيل البيع الآجل على حسابه.</p>'}` : ''}
-      <button class="btn primary pay" type="button" id="pay" ${cart.length ? '' : 'disabled'}>${credit ? 'تسجيل بيع آجل' : payMethod === 'mixed' ? 'تأكيد الدفع المختلط' : 'تأكيد الدفع والطباعة'} · ${num(tot.total)}</button>`;
+        : credit ? html`<div class="grid2"><label class="field xs">دفعة مقدمة (اختياري)<input type="number" id="dp" min="0" step="any" inputmode="decimal" value="${down || ''}" style="min-height:40px"></label><div class="field xs">على حساب العميل<b id="rem" class="total" style="font-size:1.35rem">${num(Math.max(0, tot.total - down))}</b></div></div>${cust ? '' : html`<p class="notice warn xs" style="margin:0">اختر العميل أولاً لتسجيل البيع الآجل على حسابه.</p>`}` : ''}
+      <button class="btn primary pay" type="button" id="pay" ${raw(cart.length ? '' : 'disabled')}>${credit ? 'تسجيل بيع آجل' : payMethod === 'mixed' ? 'تأكيد الدفع المختلط' : 'تأكيد الدفع والطباعة'} · ${num(tot.total)}</button>`);
 
     if (wasOpen) box.classList.add('open');
     $$('[data-wq]', box).forEach((b) => (b.onclick = () => { const l = cart[b.dataset.wq]; if (l) { l.qty = Number(b.dataset.wv); drawCart(); } }));
@@ -641,31 +641,31 @@
       ? x.payments.map((pm) => `<div class="r"><span>${esc(t('m_' + pm.method) || pm.method)}</span><span>${num(pm.amount)}</span></div>`).join('')
       : `<div class="r"><span>${esc(t('m_' + x.method) || x.method)}</span><span>${num(x.paid)}</span></div>`;
     if (cls === 'a4') {
-      el.innerHTML = `<div style="border-bottom:2px solid ${accent};padding-bottom:12px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center">
-        <div>${logoTag}<h1 style="margin:0;color:${accent};font-size:22px">${esc(B.businessName)}</h1>${B.address ? `<div>${esc(B.address)}</div>` : ''}${B.phone ? `<div dir="ltr">${esc(B.phone)}</div>` : ''}${tpl.showTax !== false && B.taxId ? `<div>الرقم الضريبي: ${esc(B.taxId)}</div>` : ''}${headerNote}</div>
-        <div style="text-align:left"><b style="font-size:18px">فاتورة ضريبية / بيع #${x.no}</b><div>${new Date(x.at).toLocaleString(loc(), { dateStyle: 'medium', timeStyle: 'short' })}</div>${x.customer ? `<div>العميل: <b>${esc(x.customer)}</b></div>` : ''}</div>
+      setHtml(el, html`<div style="border-bottom:2px solid ${accent};padding-bottom:12px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center">
+        <div>${raw(logoTag)}<h1 style="margin:0;color:${accent};font-size:22px">${B.businessName}</h1>${B.address ? html`<div>${B.address}</div>` : ''}${B.phone ? html`<div dir="ltr">${B.phone}</div>` : ''}${tpl.showTax !== false && B.taxId ? html`<div>الرقم الضريبي: ${B.taxId}</div>` : ''}${raw(headerNote)}</div>
+        <div style="text-align:left"><b style="font-size:18px">فاتورة ضريبية / بيع #${x.no}</b><div>${new Date(x.at).toLocaleString(loc(), { dateStyle: 'medium', timeStyle: 'short' })}</div>${x.customer ? html`<div>العميل: <b>${x.customer}</b></div>` : ''}</div>
       </div>
       <table><thead><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>
-        ${x.items.map((i, idx) => `<tr><td>${idx + 1}</td><td>${esc(i.name)}</td><td>${num(i.qty)}</td><td>${num(i.price)}</td><td><b>${num(i.qty * i.price)}</b></td></tr>`).join('')}
+        ${x.items.map((i, idx) => html`<tr><td>${idx + 1}</td><td>${i.name}</td><td>${num(i.qty)}</td><td>${num(i.price)}</td><td><b>${num(i.qty * i.price)}</b></td></tr>`)}
       </tbody></table>
       <div style="max-width:280px;margin-inline-start:auto">
         <div class="r"><span>المجموع الفرعي</span><b>${num(x.subtotal ?? x.total)}</b></div>
-        ${x.discount ? `<div class="r"><span>الخصم${x.couponCode ? ` (${esc(x.couponCode)})` : ''}</span><b>− ${num(x.discount)}</b></div>` : ''}
-        ${tpl.showTax !== false && x.tax ? `<div class="r"><span>الضريبة</span><b>${num(x.tax)}</b></div>` : ''}
-        <hr><div class="r" style="font-size:16px"><b>الإجمالي النهائي</b><b>${num(x.total)} ${esc(B.currency)}</b></div>
-        ${payLines}
-        ${x.change ? `<div class="r"><span>الباقي</span><span>${num(x.change)}</span></div>` : ''}
-        ${x.creditAmount ? `<div class="r"><b>المتبقي آجل</b><b>${num(x.creditAmount)}</b></div>` : ''}
+        ${x.discount ? html`<div class="r"><span>الخصم${x.couponCode ? ` (${x.couponCode})` : ''}</span><b>− ${num(x.discount)}</b></div>` : ''}
+        ${tpl.showTax !== false && x.tax ? html`<div class="r"><span>الضريبة</span><b>${num(x.tax)}</b></div>` : ''}
+        <hr><div class="r" style="font-size:16px"><b>الإجمالي النهائي</b><b>${num(x.total)} ${B.currency}</b></div>
+        ${raw(payLines)}
+        ${x.change ? html`<div class="r"><span>الباقي</span><span>${num(x.change)}</span></div>` : ''}
+        ${x.creditAmount ? html`<div class="r"><b>المتبقي آجل</b><b>${num(x.creditAmount)}</b></div>` : ''}
       </div>
-      ${payHint}${policy}<div style="margin-top:16px;text-align:center;color:#475569">${esc(B.footer)}</div>${qrBlock}`;
+      ${raw(payHint)}${raw(policy)}<div style="margin-top:16px;text-align:center;color:#475569">${B.footer}</div>${raw(qrBlock)}`);
     } else {
-      el.innerHTML = `<div style="text-align:center">${logoTag}<b style="font-size:15px">${esc(B.businessName)}</b>${B.address ? `<div>${esc(B.address)}</div>` : ''}${B.phone ? `<div dir="ltr">${esc(B.phone)}</div>` : ''}${tpl.showTax !== false && B.taxId ? `<div>رقم التسجيل الضريبي: <span dir="ltr">${esc(B.taxId)}</span></div>` : ''}${headerNote}</div><hr>
+      setHtml(el, html`<div style="text-align:center">${raw(logoTag)}<b style="font-size:15px">${B.businessName}</b>${B.address ? html`<div>${B.address}</div>` : ''}${B.phone ? html`<div dir="ltr">${B.phone}</div>` : ''}${tpl.showTax !== false && B.taxId ? html`<div>رقم التسجيل الضريبي: <span dir="ltr">${B.taxId}</span></div>` : ''}${raw(headerNote)}</div><hr>
         <div class="r"><b>${t('receipt')} <span dir="ltr">#${x.no}</span></b><span dir="ltr">${new Date(x.at).toLocaleString(loc(), { dateStyle: 'short', timeStyle: 'short' })}</span></div><hr>
-        ${x.items.map((i) => `<div>${esc(i.name)}</div><div class="r"><span>${num(i.qty)} × ${num(i.price)}</span><span>${num(i.qty * i.price)}</span></div>`).join('')}<hr>
-        ${x.discount ? `<div class="r"><span>${t('discount')}${x.couponCode ? ` (${esc(x.couponCode)})` : ''}</span><span>− ${num(x.discount)}</span></div>` : ''}${tpl.showTax !== false && x.tax ? `<div class="r"><span>${t('tax')}</span><span>${num(x.tax)}</span></div>` : ''}
-        <div class="r" style="font-size:15px"><b>${t('total')}</b><b>${num(x.total)} ${esc(B.currency)}</b></div>
-        ${payLines}${x.change ? `<div class="r"><span>${t('change')}</span><span>${num(x.change)}</span></div>` : ''}${x.creditAmount ? `<div class="r"><b>المتبقي على الحساب</b><b>${num(x.creditAmount)}</b></div>` : ''}
-        ${x.customer ? `<div>${esc(x.customer)}</div>` : ''}${payHint}${policy}<hr><div style="text-align:center">${esc(B.footer)}</div>${qrBlock}`;
+        ${x.items.map((i) => html`<div>${i.name}</div><div class="r"><span>${num(i.qty)} × ${num(i.price)}</span><span>${num(i.qty * i.price)}</span></div>`)}<hr>
+        ${x.discount ? html`<div class="r"><span>${t('discount')}${x.couponCode ? ` (${x.couponCode})` : ''}</span><span>− ${num(x.discount)}</span></div>` : ''}${tpl.showTax !== false && x.tax ? html`<div class="r"><span>${t('tax')}</span><span>${num(x.tax)}</span></div>` : ''}
+        <div class="r" style="font-size:15px"><b>${t('total')}</b><b>${num(x.total)} ${B.currency}</b></div>
+        ${raw(payLines)}${x.change ? html`<div class="r"><span>${t('change')}</span><span>${num(x.change)}</span></div>` : ''}${x.creditAmount ? html`<div class="r"><b>المتبقي على الحساب</b><b>${num(x.creditAmount)}</b></div>` : ''}
+        ${x.customer ? html`<div>${x.customer}</div>` : ''}${raw(payHint)}${raw(policy)}<hr><div style="text-align:center">${B.footer}</div>${raw(qrBlock)}`);
     }
     if (window.DKDesktop?.printReceiptSilent && (cls === 'thermal' || cls === 'thermal58')) {
       const widthMm = cls === 'thermal58' ? 58 : 80;

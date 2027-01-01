@@ -3,6 +3,7 @@
   'use strict';
   const DK = window.DK;
   const { api, $, $$, esc, num, toast, dialog } = DK;
+  const H = window.safeHtml, R = window.rawHtml, setHtml = window.DK_SAFE.setHtml;
   const P = (window.DKP = window.DKP || {});
   const { sdt, sdate, money, help, printHtml } = P.util;
   const err = (e) => (e && e.message) || 'حدث خطأ غير متوقع';
@@ -85,7 +86,7 @@
       const v = Math.round((val - Number(br.expectedCash || 0)) * 100) / 100;
       const box = $('#varPreview', d);
       box.className = 'notice small ' + (v === 0 ? 'good' : v < 0 ? 'bad' : 'warn');
-      box.innerHTML = v === 0 ? 'الدرج مطابق تمامًا — لا يوجد فرق.' : `الفرق (الفعلي − المتوقع): <b class="num">${v > 0 ? '+' : ''}${num(v)}</b>`;
+      setHtml(box, v === 0 ? H`الدرج مطابق تمامًا — لا يوجد فرق.` : H`الفرق (الفعلي − المتوقع): <b class="num">${v > 0 ? '+' : ''}${num(v)}</b>`);
       form.note.required = v !== 0;
       $('#noteReq', d).textContent = v === 0 ? 'اختياري عند المطابقة' : 'مطلوب عند وجود فرق';
     };
@@ -252,19 +253,19 @@
     };
     const methodRows = Object.entries(cf.byMethod || {}).filter(([, v]) => v > 0);
 
-    box.innerHTML = `<div class="stack" id="taxPackContent">
+    setHtml(box, H`<div class="stack" id="taxPackContent">
       <div class="grid4">
-        <div class="kpi"><span class="lbl2">صافي المبيعات</span><b class="val">${money(p.netSales)}</b><span class="small muted">${p.invoiceCount} فاتورة معتمدة</span></div>
-        <div class="kpi"><span class="lbl2">إجمالي المصروفات</span><b class="val">${money(p.totalExpenses)}</b><span class="small muted">مشتريات: ${money(cf.purchasesTotal)}</span></div>
-        <div class="kpi ${p.netProfit >= 0 ? 'good' : 'bad'}"><span class="lbl2">صافي الربح التشغيلي</span><b class="val">${money(p.netProfit)}</b><span class="small muted">هامش ${p.margin}%</span></div>
-        <div class="kpi accent"><span class="lbl2">صافي التدفق النقدي</span><b class="val">${money(cf.netCashFlow)}</b><span class="small muted">داخل ${money(cf.cashIn)} · خارج ${money(cf.cashOut)}</span></div>
+        <div class="kpi"><span class="lbl2">صافي المبيعات</span><b class="val">${R(money(p.netSales))}</b><span class="small muted">${p.invoiceCount} فاتورة معتمدة</span></div>
+        <div class="kpi"><span class="lbl2">إجمالي المصروفات</span><b class="val">${R(money(p.totalExpenses))}</b><span class="small muted">مشتريات: ${R(money(cf.purchasesTotal))}</span></div>
+        <div class="kpi ${p.netProfit >= 0 ? 'good' : 'bad'}"><span class="lbl2">صافي الربح التشغيلي</span><b class="val">${R(money(p.netProfit))}</b><span class="small muted">هامش ${p.margin}%</span></div>
+        <div class="kpi accent"><span class="lbl2">صافي التدفق النقدي</span><b class="val">${R(money(cf.netCashFlow))}</b><span class="small muted">داخل ${R(money(cf.cashIn))} · خارج ${R(money(cf.cashOut))}</span></div>
       </div>
 
       <section class="card stack">
         <div class="row" style="flex-wrap:wrap;gap:10px">
           <div><h2 style="margin:0">حزمة التصدير الجاهزة للمحاسب والضريبة</h2><p class="muted small" style="margin:2px 0 0">ملفات CSV متوافقة مباشرة مع Excel باللغة العربية وآمنة من معادلات الحقن.</p></div>
           <span class="spacer"></span>
-          <button class="btn primary sm" id="printPackA4" type="button">${DK.icon('print')} طباعة التقرير (A4)</button>
+          <button class="btn primary sm" id="printPackA4" type="button">${R(DK.icon('print'))} طباعة التقرير (A4)</button>
         </div>
         <div class="grid4" style="gap:10px">
           <a class="btn soft" href="${expQs('sales')}" download>سجل المبيعات والضريبة</a>
@@ -276,39 +277,39 @@
 
       <section class="card stack">
         <h2 style="margin:0">الإيرادات والمصروفات والأرباح (آخر 6 أشهر)</h2>
-        ${trendChartSvg(pack.monthlyTrend)}
+        ${R(trendChartSvg(pack.monthlyTrend))}
       </section>
 
       <div class="grid2">
         <section class="card stack">
           <h2 style="margin:0">ملخص قائمة الدخل والتدفق</h2>
           <div class="table-wrap" style="border:0;box-shadow:none"><table><tbody>
-            <tr><td>إجمالي المبيعات (قبل الخصم)</td><td class="num">${money(p.grossSales)}</td></tr>
-            <tr><td>الخصومات والكوبونات</td><td class="num">−${money(p.discounts)}</td></tr>
-            <tr><td>المرتجعات (${p.refundCount})</td><td class="num">−${money(p.refunds)}</td></tr>
-            <tr><td>الضريبة المحصلة (${pack.taxRate}%)</td><td class="num">${money(p.taxCollected)}</td></tr>
-            <tr><td><b>صافي المبيعات (بدون ضريبة)</b></td><td class="num"><b>${money(p.netSales)}</b></td></tr>
-            <tr><td>تكلفة البضاعة المباعة (COGS)</td><td class="num">−${money(p.cogs)}</td></tr>
-            <tr><td><b>مجمل الربح</b></td><td class="num"><b>${money(p.grossProfit)}</b></td></tr>
-            <tr><td>المصروفات التشغيلية</td><td class="num">−${money(p.totalExpenses)}</td></tr>
-            <tr><td><b>صافي الربح التشغيلي</b></td><td class="num" style="color:var(--${p.netProfit >= 0 ? 'good' : 'bad'})"><b>${money(p.netProfit)}</b></td></tr>
+            <tr><td>إجمالي المبيعات (قبل الخصم)</td><td class="num">${R(money(p.grossSales))}</td></tr>
+            <tr><td>الخصومات والكوبونات</td><td class="num">−${R(money(p.discounts))}</td></tr>
+            <tr><td>المرتجعات (${p.refundCount})</td><td class="num">−${R(money(p.refunds))}</td></tr>
+            <tr><td>الضريبة المحصلة (${pack.taxRate}%)</td><td class="num">${R(money(p.taxCollected))}</td></tr>
+            <tr><td><b>صافي المبيعات (بدون ضريبة)</b></td><td class="num"><b>${R(money(p.netSales))}</b></td></tr>
+            <tr><td>تكلفة البضاعة المباعة (COGS)</td><td class="num">−${R(money(p.cogs))}</td></tr>
+            <tr><td><b>مجمل الربح</b></td><td class="num"><b>${R(money(p.grossProfit))}</b></td></tr>
+            <tr><td>المصروفات التشغيلية</td><td class="num">−${R(money(p.totalExpenses))}</td></tr>
+            <tr><td><b>صافي الربح التشغيلي</b></td><td class="num" style="color:var(--${p.netProfit >= 0 ? 'good' : 'bad'})"><b>${R(money(p.netProfit))}</b></td></tr>
           </tbody></table></div>
         </section>
 
         <div class="stack">
           <section class="card stack">
             <h2 style="margin:0">توزيع المصروفات حسب البند</h2>
-            ${pack.expensesByCategory.length ? pack.expensesByCategory.map((e) => `<div class="row small"><span class="grow">${esc(e.category)}</span><b class="num">${money(e.amount)}</b></div>`).join('') : '<p class="muted small" style="margin:0">لا توجد مصروفات مسجلة في هذه الفترة.</p>'}
+            ${pack.expensesByCategory.length ? pack.expensesByCategory.map((e) => H`<div class="row small"><span class="grow">${e.category}</span><b class="num">${R(money(e.amount))}</b></div>`) : H`<p class="muted small" style="margin:0">لا توجد مصروفات مسجلة في هذه الفترة.</p>`}
           </section>
           <section class="card stack">
             <h2 style="margin:0">تقييم المخزون وطرق الدفع</h2>
-            <div class="row small"><span class="grow">قيمة المخزون بالتكلفة (${inv.skuCount} صنف)</span><b class="num">${money(inv.costValue)}</b></div>
-            <div class="row small"><span class="grow">القيمة البيعية المتوقعة</span><b class="num">${money(inv.retailValue)}</b></div>
-            ${methodRows.length ? `<hr style="border:0;border-top:1px solid var(--line);margin:4px 0">` + methodRows.map(([k, v]) => `<div class="row small"><span class="grow">${METHOD_LABEL[k] || esc(k)}</span><b class="num">${money(v)}</b></div>`).join('') : ''}
+            <div class="row small"><span class="grow">قيمة المخزون بالتكلفة (${inv.skuCount} صنف)</span><b class="num">${R(money(inv.costValue))}</b></div>
+            <div class="row small"><span class="grow">القيمة البيعية المتوقعة</span><b class="num">${R(money(inv.retailValue))}</b></div>
+            ${methodRows.length ? H`<hr style="border:0;border-top:1px solid var(--line);margin:4px 0">${methodRows.map(([k, v]) => H`<div class="row small"><span class="grow">${METHOD_LABEL[k] || k}</span><b class="num">${R(money(v))}</b></div>`)}` : ''}
           </section>
         </div>
       </div>
-    </div>`;
+    </div>`);
 
     const printBtn = $('#printPackA4', box);
     if (printBtn) {
@@ -322,13 +323,13 @@
 
   let tpRange = { from: '', to: '' };
   P.taxPack = async function (main) {
-    main.innerHTML = `<div class="page stack">
+    setHtml(main, H`<div class="page stack">
       <div class="page-head">
         <div><h1>الحزمة الضريبية والمحاسبية</h1><p class="muted small" style="margin:0">قائمة الدخل والتدفق النقدي وملفات Excel الجاهزة للمحاسب القانوني</p></div>
         <div class="row" style="flex-wrap:wrap"><label class="row small">من <input type="date" id="tpf" value="${tpRange.from}"></label><label class="row small">إلى <input type="date" id="tpt" value="${tpRange.to}"></label></div>
       </div>
       <div id="tpBox"><p class="muted">جاري إعداد التقرير…</p></div>
-    </div>`;
+    </div>`);
     $('#tpf', main).onchange = (e) => { tpRange.from = e.target.value; P.taxPack(main); };
     $('#tpt', main).onchange = (e) => { tpRange.to = e.target.value; P.taxPack(main); };
     await P.renderTaxPack($('#tpBox', main), tpRange.from, tpRange.to);
@@ -355,7 +356,7 @@
         : `<span class="pill off">عقد الدعم انتهى (${esc(lic.supportExpires)}) — البرنامج يعمل</span>`)
       : '';
 
-    main.innerHTML = `<div class="page stack">
+    setHtml(main, H`<div class="page stack">
       <div class="page-head">
         <div><h1>${issuer ? 'الإطلاق والتراخيص' : 'تجهيز المحل'}</h1><p class="muted small" style="margin:0">تجهيز المحل خطوة بخطوة</p></div>
       </div>
@@ -364,7 +365,7 @@
         <div class="row" style="flex-wrap:wrap;gap:12px">
           <div class="grow">
             <h2 style="margin:0">جاهزية تشغيل المحل: <span class="num" style="color:var(--accent)">${ob.percent}%</span></h2>
-            <p class="muted small" style="margin:2px 0 0">اكتمل ${ob.doneCount} من ${ob.totalCount} خطوات أساسية · حالة الترخيص الحالي: ${licBadge} ${supportBadge}</p>
+            <p class="muted small" style="margin:2px 0 0">اكتمل ${ob.doneCount} من ${ob.totalCount} خطوات أساسية · حالة الترخيص الحالي: ${R(licBadge)} ${R(supportBadge)}</p>
           </div>
           <div class="row" style="gap:8px;flex-wrap:wrap">
             <button class="btn sm primary" type="button" id="openWizBtn">معالج الإعداد السريع</button>
@@ -376,25 +377,21 @@
           <div style="height:100%;width:${ob.percent}%;background:var(--accent);transition:width .3s ease"></div>
         </div>
         <div class="grid3" style="gap:10px">
-          ${ob.steps
-            .map(
-              (st) => `<div class="card stack" style="gap:6px;padding:14px;border-color:${st.done ? 'var(--accent)' : 'var(--line)'}">
+          ${ob.steps.map((st) => H`<div class="card stack" style="gap:6px;padding:14px;border-color:${st.done ? 'var(--accent)' : 'var(--line)'}">
               <div class="row" style="gap:8px;align-items:flex-start">
                 <span style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex-shrink:0;background:${st.done ? 'var(--accent)' : 'var(--line)'};color:${st.done ? '#fff' : 'var(--muted)'}">${st.done ? '✓' : '·'}</span>
-                <b style="font-size:14px;line-height:1.35">${esc(st.title)}</b>
+                <b style="font-size:14px;line-height:1.35">${st.title}</b>
               </div>
-              <p class="muted small" style="margin:0">${esc(st.detail)}</p>
-              <a class="btn sm ${st.done ? '' : 'soft'}" href="${esc((window.safeUrl || ((x) => x))(st.href))}" style="align-self:flex-start;margin-top:auto">${esc(st.action)}</a>
-            </div>`
-            )
-            .join('')}
+              <p class="muted small" style="margin:0">${st.detail}</p>
+              <a class="btn sm ${st.done ? '' : 'soft'}" href="${(window.safeUrl || ((x) => x))(st.href)}" style="align-self:flex-start;margin-top:auto">${st.action}</a>
+            </div>`)}
         </div>
       </section>
 
       <div class="grid2">
         <section class="card stack">
           <h2 style="margin:0">إصدار ترخيص محل جديد (دفعة واحدة)</h2>
-          ${help('كيف تعمل التراخيص الموقّعة؟', ['يُوقَّع كل مفتاح رقميًا باستخدام <b>Ed25519</b> من مفتاح السيرفر الخاص بك (دون تخزين أي سر في الكود).', 'يمكنك إصدار ترخيص لمرة واحدة أو سنوي ونسخ المفتاح للعميل أو طباعة شهادة ترخيص رسمية له.'])}
+          ${R(help('كيف تعمل التراخيص الموقّعة؟', ['يُوقَّع كل مفتاح رقميًا باستخدام <b>Ed25519</b> من مفتاح السيرفر الخاص بك (دون تخزين أي سر في الكود).', 'يمكنك إصدار ترخيص لمرة واحدة أو سنوي ونسخ المفتاح للعميل أو طباعة شهادة ترخيص رسمية له.']))}
           <form id="issueLicForm" class="stack" style="gap:10px">
             <div class="grid2">
               <label class="field">اسم المحل / العميل<input name="customer" required maxlength="120" placeholder="مثال: ماركت الأمل"></label>
@@ -423,26 +420,26 @@
           <div id="verifyOut"></div>
           <hr style="border:0;border-top:1px solid var(--line);margin:4px 0">
           <div class="small muted">المفتاح العام للمُصدِر (لدمجه في نسخ العملاء):</div>
-          <div class="row"><code class="ltr small" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)">${esc(vend.publicKey)}</code><button class="btn sm" id="copyPubBtn" type="button">نسخ</button></div>
+          <div class="row"><code class="ltr small" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)">${vend.publicKey}</code><button class="btn sm" id="copyPubBtn" type="button">نسخ</button></div>
         </section>
       </div>
 
       <section class="card stack">
         <h2 style="margin:0">سجل التراخيص المُصدَرة (${vend.licenses.length})</h2>
-        ${vend.licenses.length ? `<div class="table-wrap" style="border:0;box-shadow:none"><table><thead><tr><th>المحل</th><th>الكود</th><th>الباقة</th><th>المدة</th><th>الدعم السنوي</th><th>السعر</th><th>الحالة</th><th></th></tr></thead><tbody>
-          ${vend.licenses.map((l) => `<tr>
-            <td><b>${esc(l.customer)}</b><div class="small muted">${sdate(l.issuedAt)}</div></td>
-            <td class="mono small">${esc(l.storeCode)}</td>
-            <td>${PLAN_LABEL[l.plan] || esc(l.plan)}</td>
-            <td class="small">${DUR_LABEL[l.duration] || esc(l.duration)}${l.expires ? `<div class="muted">${esc(l.expires)}</div>` : ''}</td>
-            <td class="small">${l.supportExpires ? `حتى ${esc(l.supportExpires)}<div class="muted">${money(l.supportPrice || 0)}</div>` : '<span class="muted">بدون عقد</span>'}</td>
-            <td class="num">${money(l.price)}</td>
-            <td>${l.status === 'active' ? '<span class="pill good">نشط</span>' : '<span class="pill bad">ملغي</span>'}</td>
-            <td><div class="row" style="gap:4px"><button class="btn sm" data-cpk="${esc(l.id)}" type="button">نسخ المفتاح</button><button class="btn sm" data-cert="${esc(l.id)}" type="button">شهادة</button>${l.status === 'active' ? `<button class="btn sm danger" data-rvk="${esc(l.id)}" type="button">إلغاء</button>` : ''}</div></td>
-          </tr>`).join('')}
-        </tbody></table></div>` : '<p class="muted small" style="margin:0">لم تُصدر أي تراخيص بعد. استخدم النموذج أعلاه لإصدار أول ترخيص موقّع.</p>'}
+        ${vend.licenses.length ? H`<div class="table-wrap" style="border:0;box-shadow:none"><table><thead><tr><th>المحل</th><th>الكود</th><th>الباقة</th><th>المدة</th><th>الدعم السنوي</th><th>السعر</th><th>الحالة</th><th></th></tr></thead><tbody>
+          ${vend.licenses.map((l) => H`<tr>
+            <td><b>${l.customer}</b><div class="small muted">${R(sdate(l.issuedAt))}</div></td>
+            <td class="mono small">${l.storeCode}</td>
+            <td>${PLAN_LABEL[l.plan] || l.plan}</td>
+            <td class="small">${DUR_LABEL[l.duration] || l.duration}${l.expires ? H`<div class="muted">${l.expires}</div>` : ''}</td>
+            <td class="small">${l.supportExpires ? H`حتى ${l.supportExpires}<div class="muted">${R(money(l.supportPrice || 0))}</div>` : H`<span class="muted">بدون عقد</span>`}</td>
+            <td class="num">${R(money(l.price))}</td>
+            <td>${R(l.status === 'active' ? '<span class="pill good">نشط</span>' : '<span class="pill bad">ملغي</span>')}</td>
+            <td><div class="row" style="gap:4px"><button class="btn sm" data-cpk="${l.id}" type="button">نسخ المفتاح</button><button class="btn sm" data-cert="${l.id}" type="button">شهادة</button>${l.status === 'active' ? H`<button class="btn sm danger" data-rvk="${l.id}" type="button">إلغاء</button>` : ''}</div></td>
+          </tr>`)}
+        </tbody></table></div>` : H`<p class="muted small" style="margin:0">لم تُصدر أي تراخيص بعد. استخدم النموذج أعلاه لإصدار أول ترخيص موقّع.</p>`}
       </section>
-    </div>`;
+    </div>`);
 
     const openWizBtn = $('#openWizBtn', main);
     if (openWizBtn) openWizBtn.onclick = () => P.openOnboardingWizard && P.openOnboardingWizard(0);
@@ -499,9 +496,9 @@
         toast('تم إصدار مفتاح الترخيص بنجاح ✓');
         const out = $('#issuedOut', main);
         out.style.display = 'flex';
-        out.innerHTML = `<div class="small"><b>تم الإصدار للمحل: ${esc(res.license.customer)}</b></div>
-          <code class="ltr small" style="word-break:break-all;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px">${esc(res.license.licenseKey)}</code>
-          <div class="row"><button class="btn sm primary" id="cpNewKey" type="button">نسخ المفتاح</button><button class="btn sm" id="certNewKey" type="button">طباعة الشهادة</button><button class="btn sm" id="refList" type="button">تحديث السجل</button></div>`;
+        setHtml(out, H`<div class="small"><b>تم الإصدار للمحل: ${res.license.customer}</b></div>
+          <code class="ltr small" style="word-break:break-all;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px">${res.license.licenseKey}</code>
+          <div class="row"><button class="btn sm primary" id="cpNewKey" type="button">نسخ المفتاح</button><button class="btn sm" id="certNewKey" type="button">طباعة الشهادة</button><button class="btn sm" id="refList" type="button">تحديث السجل</button></div>`);
         $('#cpNewKey', out).onclick = () => copyText(res.license.licenseKey, 'تم نسخ مفتاح الترخيص ✓');
         $('#certNewKey', out).onclick = () => printCert(res.license);
         $('#refList', out).onclick = () => P.launch(main);
@@ -516,9 +513,9 @@
         const r = await api('/api/vendor/licenses/verify', { method: 'POST', body: { key: e.target.key.value } });
         const vo = $('#verifyOut', main);
         if (r.valid) {
-          vo.innerHTML = `<div class="notice good small"><b>المفتاح صحيح وموقّع ✓</b><br>المحل: ${esc(r.payload.customer)} · الباقة: ${PLAN_LABEL[r.payload.plan] || esc(r.payload.plan)} · ${r.payload.expires ? 'ينتهي ' + esc(r.payload.expires) : 'مدى الحياة'}</div>`;
+          setHtml(vo, H`<div class="notice good small"><b>المفتاح صحيح وموقّع ✓</b><br>المحل: ${r.payload.customer} · الباقة: ${PLAN_LABEL[r.payload.plan] || r.payload.plan} · ${r.payload.expires ? 'ينتهي ' + r.payload.expires : 'مدى الحياة'}</div>`);
         } else {
-          vo.innerHTML = `<div class="notice bad small"><b>المفتاح غير صالح</b>: ${esc(r.revoked ? 'تم إلغاء هذا الترخيص.' : r.expired ? 'انتهت صلاحية هذا الترخيص.' : r.error || 'توقيع غير مطابق.')}</div>`;
+          setHtml(vo, H`<div class="notice bad small"><b>المفتاح غير صالح</b>: ${r.revoked ? 'تم إلغاء هذا الترخيص.' : r.expired ? 'انتهت صلاحية هذا الترخيص.' : r.error || 'توقيع غير مطابق.'}</div>`);
         }
       } catch (x) {
         toast(err(x));

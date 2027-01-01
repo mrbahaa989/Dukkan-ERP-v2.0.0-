@@ -108,11 +108,11 @@
     return new Promise((resolve) => {
       const dlg = document.createElement('dialog');
       dlg.style.cssText = 'border:1px solid var(--line,#dbe4e1);border-radius:14px;background:var(--surface,#fff);color:var(--ink,#132220);width:min(92vw,420px);padding:14px';
-      dlg.innerHTML = `<div style="display:grid;gap:10px;direction:rtl">
+      window.DK_SAFE.setHtml(dlg, window.safeHtml`<div style="display:grid;gap:10px;direction:rtl">
         <div style="display:flex;align-items:center;justify-content:space-between"><b>مسح الباركود بالكاميرا</b><button type="button" class="btn xs" id="camStopBtn">إغلاق</button></div>
         <video id="camVideo" autoplay playsinline style="width:100%;max-height:280px;border-radius:10px;background:#0f172a;object-fit:cover"></video>
         <div class="small muted">وجّه الكاميرا نحو الباركود أو رمز QR</div>
-      </div>`;
+      </div>`);
       document.body.appendChild(dlg);
       dlg.showModal();
       let stream = null;

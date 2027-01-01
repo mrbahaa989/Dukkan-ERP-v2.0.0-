@@ -4,6 +4,9 @@
   const DK = window.DK;
   if (!DK) return;
   const { api, $, $$, esc, toast, dialog } = DK;
+  const H = window.safeHtml;
+  const R = window.rawHtml;
+  const setHtml = window.DK_SAFE.setHtml;
   const P = (window.DKP = window.DKP || {});
   const I18N = () => window.DK_I18N;
   const isEn = () => (I18N() ? I18N().getLang() === 'en' : document.documentElement.lang === 'en');
@@ -98,7 +101,7 @@
 
     function refresh() {
       const opts = readOpts();
-      $('#lsPreviewWrap', d).innerHTML = buildLabelHtml(opts.prod, opts);
+      setHtml($('#lsPreviewWrap', d), R(buildLabelHtml(opts.prod, opts)));
     }
 
     ['#lsProd', '#lsPreset', '#lsPrice', '#lsExp', '#lsShowBiz', '#lsShowPrice', '#lsShowSku'].forEach((sel) => {
@@ -117,7 +120,7 @@
         P.util.printHtml(grid, 'a4');
       } else if (printEl) {
         printEl.className = 'a4';
-        printEl.innerHTML = grid;
+        setHtml(printEl, R(grid));
         window.print();
       }
     };
@@ -170,9 +173,10 @@
 
     function renderBar() {
       $('#onbSub', d).textContent = `${titles[step]} (${step + 1}/5)`;
-      $('#onbBar', d).innerHTML = titles.map((_, idx) =>
-        `<div style="height:6px;border-radius:999px;background:${idx <= step ? 'var(--accent,#059669)' : 'var(--line,#e2e8f0)'};transition:background .2s"></div>`
-      ).join('');
+      setHtml(
+        $('#onbBar', d),
+        H`${titles.map((_, idx) => H`<div style="height:6px;border-radius:999px;background:${idx <= step ? 'var(--accent,#059669)' : 'var(--line,#e2e8f0)'};transition:background .2s"></div>`)}`
+      );
       $('#onbPrev', d).style.visibility = step === 0 ? 'hidden' : 'visible';
       $('#onbNext', d).textContent = step === 4 ? L('إنهاء الإعداد وبدء البيع', 'Finish & Start Selling') : L('حفظ ومتابعة', 'Save & Continue');
     }
@@ -183,39 +187,39 @@
       const body = $('#onbBody', d);
 
       if (step === 0) {
-        body.innerHTML = `
-          <label class="field">${L('اسم المتجر أو النشاط', 'Store / Business name')}<input id="wName" maxlength="100" required value="${esc(state.businessName)}" placeholder="${L('مثال: ماركت النور', 'e.g. Noor Market')}"></label>
+        setHtml(body, H`
+          <label class="field">${L('اسم المتجر أو النشاط', 'Store / Business name')}<input id="wName" maxlength="100" required value="${state.businessName}" placeholder="${L('مثال: ماركت النور', 'e.g. Noor Market')}"></label>
           <div class="grid2" style="gap:10px">
-            <label class="field">${L('رقم الهاتف / واتساب', 'Phone / WhatsApp')}<input id="wPhone" maxlength="30" class="ltr" value="${esc(state.phone)}" placeholder="2010xxxxxxxx"></label>
+            <label class="field">${L('رقم الهاتف / واتساب', 'Phone / WhatsApp')}<input id="wPhone" maxlength="30" class="ltr" value="${state.phone}" placeholder="2010xxxxxxxx"></label>
             <label class="field">${L('نوع النشاط', 'Business type')}
               <select id="wType">
-                <option value="general" ${state.businessType === 'general' ? 'selected' : ''}>${L('عام / تجزئة', 'General retail')}</option>
-                <option value="supermarket" ${state.businessType === 'supermarket' ? 'selected' : ''}>${L('سوبر ماركت وبقالة', 'Supermarket & grocery')}</option>
-                <option value="pharmacy" ${state.businessType === 'pharmacy' ? 'selected' : ''}>${L('صيدلية', 'Pharmacy')}</option>
-                <option value="clothing" ${state.businessType === 'clothing' ? 'selected' : ''}>${L('ملابس وأحذية', 'Clothing & apparel')}</option>
-                <option value="electronics" ${state.businessType === 'electronics' ? 'selected' : ''}>${L('إلكترونيات وموبايلات', 'Electronics')}</option>
-                <option value="restaurant" ${state.businessType === 'restaurant' ? 'selected' : ''}>${L('مطعم / كافيه', 'Restaurant / cafe')}</option>
+                <option value="general" ${R(state.businessType === 'general' ? 'selected' : '')}>${L('عام / تجزئة', 'General retail')}</option>
+                <option value="supermarket" ${R(state.businessType === 'supermarket' ? 'selected' : '')}>${L('سوبر ماركت وبقالة', 'Supermarket & grocery')}</option>
+                <option value="pharmacy" ${R(state.businessType === 'pharmacy' ? 'selected' : '')}>${L('صيدلية', 'Pharmacy')}</option>
+                <option value="clothing" ${R(state.businessType === 'clothing' ? 'selected' : '')}>${L('ملابس وأحذية', 'Clothing & apparel')}</option>
+                <option value="electronics" ${R(state.businessType === 'electronics' ? 'selected' : '')}>${L('إلكترونيات وموبايلات', 'Electronics')}</option>
+                <option value="restaurant" ${R(state.businessType === 'restaurant' ? 'selected' : '')}>${L('مطعم / كافيه', 'Restaurant / cafe')}</option>
               </select>
             </label>
           </div>
           <div class="grid2" style="gap:10px">
-            <label class="field">${L('العنوان', 'Address')}<input id="wAddr" maxlength="200" value="${esc(state.address)}" placeholder="${L('المدينة، الشارع', 'City, street')}"></label>
-            <label class="field">${L('لون الهوية', 'Brand color')}<input id="wColor" type="color" value="${esc(state.brandColor)}" style="height:40px;padding:4px"></label>
-          </div>`;
+            <label class="field">${L('العنوان', 'Address')}<input id="wAddr" maxlength="200" value="${state.address}" placeholder="${L('المدينة، الشارع', 'City, street')}"></label>
+            <label class="field">${L('لون الهوية', 'Brand color')}<input id="wColor" type="color" value="${(window.safeColor || ((c) => c))(state.brandColor, '#059669')}" style="height:40px;padding:4px"></label>
+          </div>`);
       } else if (step === 1) {
-        body.innerHTML = `
+        setHtml(body, H`
           <div class="grid2" style="gap:10px">
-            <label class="field">${L('العملة', 'Currency')}<input id="wCur" maxlength="16" value="${esc(state.currency)}" placeholder="EGP / جنيه"></label>
-            <label class="field">${L('نسبة ضريبة القيمة المضافة %', 'VAT tax rate %')}<input id="wTax" type="number" min="0" max="50" step="0.5" value="${esc(state.taxRate)}"></label>
+            <label class="field">${L('العملة', 'Currency')}<input id="wCur" maxlength="16" value="${state.currency}" placeholder="EGP / جنيه"></label>
+            <label class="field">${L('نسبة ضريبة القيمة المضافة %', 'VAT tax rate %')}<input id="wTax" type="number" min="0" max="50" step="0.5" value="${state.taxRate}"></label>
           </div>
           <label class="row small" style="gap:8px;cursor:pointer">
-            <input type="checkbox" id="wTaxInc" ${state.taxIncluded ? 'checked' : ''}>
+            <input type="checkbox" id="wTaxInc" ${R(state.taxIncluded ? 'checked' : '')}>
             <span>${L('الأسعار المعروضة تشمل الضريبة', 'Listed prices include tax')}</span>
           </label>
-          <label class="field">${L('اسم المخزن / الفرع الرئيسي', 'Main warehouse / branch name')}<input id="wWh" maxlength="80" value="${esc(state.warehouseName)}"></label>
-          <p class="small muted" style="margin:0">${L('يمكنك إضافة فروع ومخازن أخرى لاحقًا من شاشة «المخازن والتحويلات».', 'You can add more branches and warehouses anytime from Warehouses & Transfers.')}</p>`;
+          <label class="field">${L('اسم المخزن / الفرع الرئيسي', 'Main warehouse / branch name')}<input id="wWh" maxlength="80" value="${state.warehouseName}"></label>
+          <p class="small muted" style="margin:0">${L('يمكنك إضافة فروع ومخازن أخرى لاحقًا من شاشة «المخازن والتحويلات».', 'You can add more branches and warehouses anytime from Warehouses & Transfers.')}</p>`);
       } else if (step === 2) {
-        body.innerHTML = `
+        setHtml(body, H`
           <p class="small muted" style="margin:0">${L('اختر أسرع طريقة لملء الكتالوج الآن (لديك حاليًا', 'Choose the fastest way to populate your catalog (currently')} <b class="num">${(DK.catalog || []).length}</b> ${L('صنف):', 'items):')}</p>
           <div class="grid2" style="gap:8px">
             <button class="btn soft" type="button" id="wDemoSuper">${L('تحميل أصناف سوبر ماركت تجريبية', 'Load supermarket sample')}</button>
@@ -224,11 +228,11 @@
           <div class="card stack" style="gap:8px;padding:12px">
             <b class="small">${L('أو أضف أول صنف يدويًا الآن:', 'Or add your first product manually:')}</b>
             <div class="grid3" style="gap:8px">
-              <label class="field">${L('اسم الصنف', 'Product name')}<input id="wPName" value="${esc(state.sampleProductName)}" placeholder="${L('مثال: شاي أخضر', 'e.g. Green Tea')}"></label>
-              <label class="field">${L('السعر', 'Price')}<input id="wPPrice" type="number" min="0" step="any" value="${esc(state.sampleProductPrice)}" placeholder="50"></label>
-              <label class="field">${L('الكمية', 'Stock')}<input id="wPStock" type="number" min="0" step="any" value="${esc(state.sampleProductStock)}"></label>
+              <label class="field">${L('اسم الصنف', 'Product name')}<input id="wPName" value="${state.sampleProductName}" placeholder="${L('مثال: شاي أخضر', 'e.g. Green Tea')}"></label>
+              <label class="field">${L('السعر', 'Price')}<input id="wPPrice" type="number" min="0" step="any" value="${state.sampleProductPrice}" placeholder="50"></label>
+              <label class="field">${L('الكمية', 'Stock')}<input id="wPStock" type="number" min="0" step="any" value="${state.sampleProductStock}"></label>
             </div>
-          </div>`;
+          </div>`);
         const loadDemo = async (profile) => {
           try {
             const res = await api('/api/demo/load', { method: 'POST', body: { profile } });
@@ -239,7 +243,7 @@
         $('#wDemoSuper', d).onclick = () => loadDemo('supermarket');
         $('#wDemoRest', d).onclick = () => loadDemo('restaurant');
       } else if (step === 3) {
-        body.innerHTML = `
+        setHtml(body, H`
           <div class="grid2" style="gap:10px">
             <div class="card stack" style="gap:8px;padding:12px">
               <b>${L('طابعة الفواتير وملصقات الباركود', 'Receipt & Barcode Printers')}</b>
@@ -251,7 +255,7 @@
               <input id="wScaleIn" class="ltr" value="2000123012504" placeholder="2000123012504">
               <div class="small muted" id="wScaleOut"></div>
             </div>
-          </div>`;
+          </div>`);
         $('#wOpenLabels', d).onclick = () => P.openLabelStudio();
         const updateScale = () => {
           const parsed = parseScaleSample($('#wScaleIn', d).value);
@@ -263,7 +267,7 @@
         updateScale();
       } else {
         const storeUrl = `${window.location.origin}/store`;
-        body.innerHTML = `
+        setHtml(body, H`
           <div class="card stack" style="gap:10px;padding:16px;text-align:center">
             <b style="font-size:18px;color:var(--accent,#059669)">${L('متجرك جاهز للعمل!', 'Your store is ready!')}</b>
             <p class="small muted" style="margin:0">${L('يمكنك الآن معاينة متجرك الإلكتروني أو الدخول مباشرة لشاشة الكاشير لبدء أول عملية بيع.', 'Preview your online storefront or jump directly to POS to ring up your first sale.')}</p>
@@ -271,8 +275,8 @@
               <a class="btn soft" href="/store" target="_blank" rel="noopener">${L('معاينة المتجر الإلكتروني', 'Preview Storefront')}</a>
               <button class="btn" type="button" id="wCopyStore">${L('نسخ رابط المتجر', 'Copy Store URL')}</button>
             </div>
-            <code class="ltr small muted">${esc(storeUrl)}</code>
-          </div>`;
+            <code class="ltr small muted">${storeUrl}</code>
+          </div>`);
         $('#wCopyStore', d).onclick = async () => {
           try { await navigator.clipboard.writeText(storeUrl); toast(L('تم نسخ الرابط ✓', 'URL copied ✓')); } catch { toast(storeUrl); }
         };

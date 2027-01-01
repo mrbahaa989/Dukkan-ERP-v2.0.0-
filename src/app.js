@@ -2,20 +2,9 @@
 // webhooks, ERP modules, sales/catalog routes, ETA readiness, and admin routes.
 import http from 'node:http';
 import fs from 'node:fs';
-import path from 'node:path';
 import crypto from 'node:crypto';
-import {
-  hashPassword,
-  createServerSession,
-  verifyServerSession,
-  revokeUserSessions,
-  revokeAllSessions,
-  pruneSessions,
-  parseCookies,
-  RateLimiter,
-  BackoffLimiter,
-} from './auth.js';
-import { send, sendFile, readJson, trustProxyMode, cookie, VERSION } from './http.js';
+import { hashPassword, revokeUserSessions, revokeAllSessions, pruneSessions } from './auth.js';
+import { send, sendFile, readJson, trustProxyMode, VERSION } from './http.js';
 import { barcodeSvg } from './code128.js';
 import { upsertBatch } from './units-batches.js';
 import { createBooks } from './books.js';
@@ -25,7 +14,6 @@ import { createNotify } from './notify.js';
 import { createOrders } from './orders.js';
 import { licenseState, ensureLicenseMeta } from './license.js';
 import { createFleet } from './fleet.js';
-import { resolve as resolvePerms, PERMS, ROLES, LEGACY_STAFF } from './permissions.js';
 import { recordAudit } from './audit-shifts.js';
 import { mountSalesPurchasesRoutes } from './erp-sales-purchases.js';
 import { mountAccountingRoutes } from './erp-accounting.js';
@@ -33,27 +21,24 @@ import { mountInventoryRoutes } from './erp-inventory.js';
 import { mountPartiesRoutes } from './erp-parties.js';
 import { mountExecutiveRoutes } from './erp-executive.js';
 import { mountRestaurantRoutes } from './restaurant.js';
-import { ensureSyncState, backfillMissingSyncAccounting, verifySyncDeviceToken } from './sync-protocol.js';
+import { ensureSyncState, backfillMissingSyncAccounting } from './sync-protocol.js';
 import { createPgHandlers, isPgEnvReady } from './pg-routes.js';
 import { createLogger, generateRequestId } from './logger.js';
 import { createStore } from './store.js';
 import { dayIn, systemTimeZone } from './day.js';
 import { isSafePublicUrl } from './net-safety.js';
-import { createCommerceHandlers, ensureCommerce, getRatingStats } from './commerce.js';
+import { createCommerceHandlers, ensureCommerce } from './commerce.js';
 import { createLaunchHandlers } from './launch.js';
 import { loadDemoProfile, syncDemoBooks } from './demo-data.js';
-import { isGeminiConfigured } from './gemini.js';
 import { createEtaHandlers, ensureEtaState } from './eta.js';
 import { createSalesCatalogHandlers, parseCsv } from './routes-sales.js';
 import { createAdminHandlers } from './routes-admin.js';
 import { createPosEngine } from './pos-engine.js';
 import { createOperationsHandlers } from './routes-operations.js';
 import { round2, round3 } from './money.js';
-import { createGrowthSuite, ensureGrowthState, DEFAULT_RECEIPT_TEMPLATE } from './growth-suite.js';
-import { writeSnapshot, listSnapshots } from './backups-helper.js';
-import { ensureFieldReps, getRepByActor } from './field-reps.js';
+import { createGrowthSuite, ensureGrowthState } from './growth-suite.js';
+import { ensureFieldReps } from './field-reps.js';
 import { createRepsHandlers } from './routes-reps.js';
-import { verifyRepDeviceToken } from './rep-security.js';
 import { createCatalogIndex } from './catalog-index.js';
 import { createCommandCenter, ensureCommandState } from './command-center.js';
 import { createEnterpriseSuite, ensureEnterpriseState } from './enterprise-suite.js';
@@ -62,6 +47,13 @@ import { defaultData, passwordProblem, clean, normDigits } from './app-bootstrap
 import { tryServePublicStatic, createPublicCatalogHandler } from './app-static.js';
 import { createWebhookHandler } from './app-webhooks.js';
 import { createAuthRoutesHandler } from './app-auth-routes.js';
+import {
+  createAppLimiters,
+  createSessionManager,
+  createBackupScheduler,
+  authenticateApiRequest,
+  buildBasicsPayload,
+} from './app-wiring.js';
 
 export { parseCsv, defaultData, passwordProblem, normDigits };
 
@@ -141,72 +133,23 @@ export function createApp({
   const dayOf = (iso) => dayIn(tz(), iso);
   const today = () => dayOf(new Date().toISOString());
 
-  const setupLimiter = new BackoffLimiter({
-    freeAttempts: 5,
-    baseDelayMs: 30_000,
-    maxDelayMs: 15 * 60_000,
-    resetAfterMs: 30 * 60_000,
-  });
-  const userLoginLimiter = new BackoffLimiter({
-    freeAttempts: 10,
-    baseDelayMs: 30_000,
-    maxDelayMs: 15 * 60_000,
-    resetAfterMs: 24 * 60 * 60_000,
-  });
-  const pairingLimiter = new BackoffLimiter({
-    freeAttempts: 5,
-    baseDelayMs: 60_000,
-    maxDelayMs: 30 * 60_000,
-    resetAfterMs: 30 * 60_000,
-  });
-  const ipUserLoginLimiter = new BackoffLimiter({
-    freeAttempts: 10,
-    baseDelayMs: 30_000,
-    maxDelayMs: 15 * 60_000,
-    resetAfterMs: 24 * 60 * 60_000,
-  });
-  const loginInFlight = new Map();
-  const hookLimiter = new RateLimiter(30, 15 * 60_000);
+  const {
+    setupLimiter,
+    userLoginLimiter,
+    pairingLimiter,
+    ipUserLoginLimiter,
+    loginInFlight,
+    hookLimiter,
+    pairingGlobal,
+  } = createAppLimiters();
   const trustProxy = trustProxyMode(env);
-  const pairingGlobal = new RateLimiter(30, 10 * 60_000);
 
-  const userById = (id) => data.users.find((u) => u.id === id && u.active !== false);
-  const actorInfo = (uid) => {
-    if (uid === 'owner') return { name: 'owner', label: 'المالك', perms: Object.keys(PERMS) };
-    if (uid === 'staff') return { name: 'staff', label: LEGACY_STAFF.label, perms: LEGACY_STAFF.perms };
-    const u = userById(uid);
-    return u
-      ? { name: u.name, label: ROLES[u.role]?.label || 'موظف', perms: u.perms || [], warehouseId: u.warehouseId || '' }
-      : null;
-  };
-  const isSessionUserValid = (uid, rec) => {
-    if (uid === 'owner') return Boolean(data.admin);
-    if (uid === 'staff') return Boolean(data.meta.staffPinHash);
-    const u = userById(uid);
-    if (!u) return false;
-    return !rec.role || rec.role === u.role;
-  };
-  const currentSession = (req) => {
-    const token = parseCookies(req.headers.cookie).dukkan_session;
-    const hit = verifyServerSession(data.sessions, token, { isValid: isSessionUserValid });
-    if (hit && Date.now() - (Number(hit.session.lastSeenAt) || 0) > 5 * 60_000) {
-      hit.session.lastSeenAt = Date.now();
-      save({ catalog: false });
-    }
-    return hit;
-  };
-  const whoIs = (req) => currentSession(req)?.uid || null;
-  const issueSession = (uid, req = null) =>
-    createServerSession(data.sessions, uid, {
-      ttlDays: uid === 'owner' ? 30 : 14,
-      role: uid === 'owner' ? 'owner' : uid === 'staff' ? 'staff' : userById(uid)?.role || 'cashier',
-      ua: req?.headers?.['user-agent'] || '',
-    });
-  const newSession = (req, uid) => {
-    const token = issueSession(uid, req);
-    flush();
-    return cookie(req, 'dukkan_session', token, uid === 'owner' ? 30 * 86400 : 14 * 86400, '/', env);
-  };
+  const { actorInfo, currentSession, whoIs, issueSession, newSession } = createSessionManager({
+    data,
+    env,
+    save,
+    flush,
+  });
 
   const product = (id) => catalogIndex.getById(id) || data.products.find((p) => p.id === id);
   const byCode = (code) => catalogIndex.getByCode(code);
@@ -242,32 +185,10 @@ export function createApp({
     tz,
   });
 
-  const backupDirPath = () => path.join(dataDir, 'backups');
-  const listBackups = () => listSnapshots(backupDirPath());
-  const writeBackup = (kind) => writeSnapshot(backupDirPath(), data, kind);
-
-  const autoBackup = () => {
-    try {
-      if (data.admin) {
-        const last = fs.existsSync(backupDirPath())
-          ? fs
-              .readdirSync(backupDirPath())
-              .filter((f) => f.startsWith('auto-'))
-              .sort()
-              .pop()
-          : null;
-        if (!last || Date.now() - fs.statSync(path.join(backupDirPath(), last)).mtimeMs > 864e5) {
-          writeBackup('auto');
-        }
-      }
-    } catch (e) {
-      console.error('auto backup failed', e.message);
-    }
-  };
-  const autoBackupBoot = setTimeout(autoBackup, 3000);
-  autoBackupBoot.unref();
-  const autoBackupTimer = setInterval(autoBackup, 6 * 3600e3);
-  autoBackupTimer.unref();
+  const { backupDirPath, listBackups, writeBackup, autoBackupBoot, autoBackupTimer } = createBackupScheduler({
+    data,
+    dataDir,
+  });
 
   books = createBooks({
     data,
@@ -524,65 +445,8 @@ export function createApp({
     if (await handleAuthAndPairing(req, res, url, p, method)) return;
 
     if (p.startsWith('/api/')) {
-      let who = null;
-      const devToken = req.headers['x-sync-device-token'];
-      const repDevToken = req.headers['x-rep-device-token'];
-      if (
-        repDevToken &&
-        (p.startsWith('/api/rep/') || p === '/api/basics' || /^\/api\/sync\/(push|pull|status|queue)$/.test(p))
-      ) {
-        const found = verifyRepDeviceToken(data, String(repDevToken));
-        if (!found)
-          return send(res, 401, { error: 'تم إلغاء ربط هذا الجهاز أو رمز الجهاز غير صالح.', code: 'device_revoked' });
-        req.actor = found.rep.name;
-        req.userId = found.rep.userId || '';
-        req.perms = ['rep_sell'];
-        req.isOwner = false;
-        req.repDevice = found.device;
-        req.repId = found.rep.id;
-        req.syncDevice = found.device;
-        who = 'staff';
-      } else if (devToken && /^\/api\/sync\/(push|pull|status|queue)$/.test(p)) {
-        const dev = verifySyncDeviceToken(data, devToken);
-        if (!dev) return send(res, 401, { error: 'رمز جهاز المزامنة غير صالح أو ملغى.' });
-        req.actor = dev.label || dev.id;
-        req.perms = Array.isArray(dev.perms) ? dev.perms : ['sell'];
-        req.isOwner = false;
-        req.syncDevice = dev;
-        req.warehouseScope = dev.warehouseId || '';
-        who = 'staff';
-      } else {
-        const uid = whoIs(req);
-        if (!uid) return send(res, 401, { error: 'Not signed in' });
-        const info = actorInfo(uid);
-        req.userId = uid;
-        req.actor = info.name;
-        req.perms = info.perms;
-        req.isOwner = uid === 'owner';
-        req.warehouseScope = uid === 'owner' ? '' : info.warehouseId || '';
-        const rv = resolvePerms(info.perms, uid === 'owner', method, p);
-        if (rv.denied) return send(res, 403, { error: 'مش مسموح لك بالعملية دي. اطلب الصلاحية من المالك.' });
-        who = rv.who;
-      }
-
-      const isRepOnly =
-        !req.isOwner &&
-        Array.isArray(req.perms) &&
-        req.perms.includes('rep_sell') &&
-        !req.perms.includes('reps') &&
-        !req.perms.includes('accounting');
-      if (isRepOnly && method !== 'GET') {
-        if (
-          /^\/api\/(sales|quote|orders|parties\/[^/]+\/payments|books\/parties\/[^/]+\/payment|stock\/|warehouses|transfers)/.test(
-            p
-          )
-        ) {
-          return send(res, 403, {
-            error: 'حساب المندوبة مخصص للبيع والتحصيل من داخل تطبيق المندوبات فقط.',
-            code: 'rep_channel_locked',
-          });
-        }
-      }
+      const who = authenticateApiRequest({ req, res, p, method, data, whoIs, actorInfo });
+      if (!who) return;
 
       if (
         method !== 'GET' &&
@@ -650,38 +514,7 @@ export function createApp({
       }
 
       if (p === '/api/basics' && method === 'GET') {
-        const s = data.settings;
-        return send(res, 200, {
-          loyalty: loyalty(),
-          role: req.actor === 'owner' ? 'owner' : 'staff',
-          perms: req.perms,
-          me: req.actor,
-          businessName: s.businessName,
-          businessType: s.businessType || 'general',
-          businessSize: s.businessSize || 'single_large',
-          salesModes: s.salesModes || ['piece', 'weight', 'wholesale'],
-          phone: s.phone,
-          address: s.address,
-          taxId: s.taxId || '',
-          currency: s.currency,
-          deliveryFee: s.deliveryFee || 0,
-          categories: s.categories,
-          units: s.units,
-          footer: s.footer,
-          taxRate: s.taxRate,
-          taxIncluded: s.taxIncluded,
-          allowNegative: s.allowNegative,
-          brandLogo: s.brandLogo || '',
-          brandColor: /^#[0-9a-fA-F]{6}$/.test(s.brandColor || '') ? s.brandColor : '#059669',
-          receiptTemplate: { ...DEFAULT_RECEIPT_TEMPLATE, ...(s.receiptTemplate || {}) },
-          repProfileId: getRepByActor(data, { userId: req.userId || '', actorName: req.actor || '' })?.id || null,
-          lang: s.lang,
-          geminiReady: isGeminiConfigured(env),
-          ratings: getRatingStats(data),
-          version: VERSION,
-          saasAdminAvailable:
-            req.actor === 'owner' && Boolean(env.SAAS_MODE === 'true' || String(env.SAAS_ADMIN_KEY || '').trim()),
-        });
+        return send(res, 200, buildBasicsPayload({ data, req, env, loyalty }));
       }
 
       if ((await handleCrmGrowth(req, res, url, p, method, who)) !== false) return;

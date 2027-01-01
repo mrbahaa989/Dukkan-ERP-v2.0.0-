@@ -3,6 +3,8 @@
   'use strict';
   const TILE_SIZE = 256;
   const esc = (s) => (window.DK?.esc ? window.DK.esc(s) : String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+  const H = window.safeHtml, R = window.rawHtml, setHtml = window.DK_SAFE.setHtml;
+  const safeClr = (c, fb = '#059669') => (window.safeColor ? window.safeColor(c, fb) : /^#[0-9a-fA-F]{3,8}$/.test(String(c || '')) ? c : fb);
 
   function ensureStyles() {
     if (document.getElementById('dk-osm-style')) return;
@@ -69,7 +71,7 @@
       }
     }
 
-    container.innerHTML = `<div class="osm-box">
+    setHtml(container, H`<div class="osm-box">
       <div class="osm-tiles"></div>
       <div class="osm-overlay"><svg></svg></div>
       <div class="osm-pins"></div>
@@ -80,7 +82,7 @@
       </div>
       <div class="osm-popup"></div>
       <div class="osm-attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
-    </div>`;
+    </div>`);
 
     const box = container.querySelector('.osm-box');
     const tilesEl = container.querySelector('.osm-tiles');
@@ -131,33 +133,33 @@
       const y0 = Math.floor(topLeftY / TILE_SIZE);
       const y1 = Math.floor((topLeftY + h) / TILE_SIZE);
 
-      let tilesHtml = '';
+      const tileNodes = [];
       for (let tx = x0; tx <= x1; tx++) {
         for (let ty = y0; ty <= y1; ty++) {
           if (ty < 0 || ty >= maxTile) continue;
           const wrapX = ((tx % maxTile) + maxTile) % maxTile;
           const left = Math.round(tx * TILE_SIZE - topLeftX);
           const top = Math.round(ty * TILE_SIZE - topLeftY);
-          tilesHtml += `<img class="osm-tile" src="https://tile.openstreetmap.org/${zoom}/${wrapX}/${ty}.png" alt="" referrerpolicy="no-referrer" loading="lazy" style="left:${left}px;top:${top}px">`;
+          tileNodes.push(H`<img class="osm-tile" src="https://tile.openstreetmap.org/${zoom}/${wrapX}/${ty}.png" alt="" referrerpolicy="no-referrer" loading="lazy" style="left:${left}px;top:${top}px">`);
         }
       }
-      tilesEl.innerHTML = tilesHtml;
+      setHtml(tilesEl, H`${tileNodes}`);
 
       svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
-      svgEl.innerHTML = polylines.map((pl) => {
+      setHtml(svgEl, H`${polylines.map((pl) => {
         const pts = pl.points.map((p) => `${(lonToX(Number(p.lng), zoom) - topLeftX).toFixed(1)},${(latToY(Number(p.lat), zoom) - topLeftY).toFixed(1)}`).join(' ');
-        return `<polyline points="${pts}" fill="none" stroke="${esc(pl.color)}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.82"/>`;
-      }).join('');
+        return H`<polyline points="${pts}" fill="none" stroke="${safeClr(pl.color)}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.82"/>`;
+      })}`);
 
-      pinsEl.innerHTML = markers.map((m, idx) => {
+      setHtml(pinsEl, H`${markers.map((m, idx) => {
         const px = lonToX(Number(m.lng), zoom) - topLeftX;
         const py = latToY(Number(m.lat), zoom) - topLeftY;
-        const bg = m.color || '#059669';
-        return `<button type="button" class="osm-pin" data-midx="${idx}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px">
-          ${m.showLabel !== false && m.label ? `<span class="osm-pin-lbl">${esc(m.label)}</span>` : ''}
-          <span class="osm-pin-dot" style="background:${esc(bg)}">${esc(m.short || '•')}</span>
+        const bg = safeClr(m.color, '#059669');
+        return H`<button type="button" class="osm-pin" data-midx="${idx}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px">
+          ${m.showLabel !== false && m.label ? H`<span class="osm-pin-lbl">${m.label}</span>` : ''}
+          <span class="osm-pin-dot" style="background:${bg}">${m.short || '•'}</span>
         </button>`;
-      }).join('');
+      })}`);
 
       pinsEl.querySelectorAll('[data-midx]').forEach((btn) => {
         btn.onclick = (e) => {
@@ -166,15 +168,15 @@
           if (!m) return;
           if (typeof opts.onMarkerClick === 'function') opts.onMarkerClick(m);
           const mapsHref = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(m.lat)}&mlon=${encodeURIComponent(m.lng)}#map=17/${encodeURIComponent(m.lat)}/${encodeURIComponent(m.lng)}`;
-          popupEl.innerHTML = `<div class="row" style="align-items:start;gap:8px">
+          setHtml(popupEl, H`<div class="row" style="align-items:start;gap:8px">
             <div style="flex:1">
-              <b>${esc(m.title || m.label || 'موقع')}</b>
-              ${m.subtitle ? `<div class="muted small">${esc(m.subtitle)}</div>` : ''}
-              <div class="mono small muted" style="margin-top:4px">${esc(Number(m.lat).toFixed(5))}, ${esc(Number(m.lng).toFixed(5))}</div>
-              <a class="small" href="${esc(mapsHref)}" target="_blank" rel="noopener">فتح في OpenStreetMap</a>
+              <b>${m.title || m.label || 'موقع'}</b>
+              ${m.subtitle ? H`<div class="muted small">${m.subtitle}</div>` : ''}
+              <div class="mono small muted" style="margin-top:4px">${Number(m.lat).toFixed(5)}, ${Number(m.lng).toFixed(5)}</div>
+              <a class="small" href="${mapsHref}" target="_blank" rel="noopener">فتح في OpenStreetMap</a>
             </div>
             <button type="button" class="btn xs" data-close-pop>×</button>
-          </div>`;
+          </div>`);
           popupEl.classList.add('open');
           popupEl.querySelector('[data-close-pop]').onclick = () => popupEl.classList.remove('open');
         };

@@ -3,18 +3,19 @@
   'use strict';
   const DK = window.DK;
   const { api, $, $$, esc, num, toast, icon } = DK;
+  const H = window.safeHtml, R = window.rawHtml, setHtml = window.DK_SAFE.setHtml;
   const P = (window.DKP = window.DKP || {});
   const { help, empty, sdt } = P.util;
   const err = (e) => (e && e.message) || 'حدث خطأ غير متوقع';
 
   // ------------------------------------------------------------------ assistant
   P.assistant = async function (main) {
-    main.innerHTML = `<div class="page stack"><div class="skel" style="height:64px"></div><div class="skel" style="height:180px"></div></div>`;
+    setHtml(main, H`<div class="page stack"><div class="skel" style="height:64px"></div><div class="skel" style="height:180px"></div></div>`);
     const { forecast, anomalies, actions = [] } = await api('/api/insights');
     const geminiReady = Boolean(DK.B?.geminiReady);
     const LEVEL = { bad: 'bad', warn: 'warn', info: 'info' };
 
-    main.innerHTML = `<div class="page stack">
+    setHtml(main, H`<div class="page stack">
       <div class="page-head">
         <div>
           <h1>المساعد الذكي وتحليل المبيعات</h1>
@@ -38,7 +39,7 @@
             'الديون المستحقة',
             'الربح الشهر ده',
             'الطلبات المفتوحة',
-          ].map((x) => `<button class="btn sm" type="button" data-s="${esc(x)}">${esc(x)}</button>`).join('')}
+          ].map((x) => H`<button class="btn sm" type="button" data-s="${x}">${x}</button>`)}
         </div>
         <div id="ans" class="card flat" style="display:none"></div>
       </div>
@@ -46,16 +47,16 @@
       <div class="grid2">
         <div class="card stack">
           <h2 style="margin:0">توصيات فورية لليوم</h2>
-          ${actions.length ? actions.map((a) => `<div class="alert ${LEVEL[a.level] || 'info'} row" style="gap:8px">
-            <span class="grow">${esc(a.text)}</span>
-            ${a.phone ? `<a class="btn xs" target="_blank" rel="noopener" href="${esc(DK.waLink(a.phone, 'أهلاً، ' + (a.kind === 'debt' ? 'تذكير لطيف بحسابك لدينا. شكرًا لتعاملك معنا.' : 'وحشتنا! جهزنالك عروض جديدة مميزة.')))}">واتساب</a>` : ''}
-            ${a.page ? `<a class="btn xs" href="#${esc(a.page)}">فتح</a>` : ''}
-          </div>`).join('') : '<p class="muted small" style="margin:0">كل الأمور تسير بشكل ممتاز ولا توجد تنبيهات عاجلة.</p>'}
+          ${actions.length ? actions.map((a) => H`<div class="alert ${LEVEL[a.level] || 'info'} row" style="gap:8px">
+            <span class="grow">${a.text}</span>
+            ${a.phone ? H`<a class="btn xs" target="_blank" rel="noopener" href="${DK.waLink(a.phone, 'أهلاً، ' + (a.kind === 'debt' ? 'تذكير لطيف بحسابك لدينا. شكرًا لتعاملك معنا.' : 'وحشتنا! جهزنالك عروض جديدة مميزة.'))}">واتساب</a>` : ''}
+            ${a.page ? H`<a class="btn xs" href="#${a.page}">فتح</a>` : ''}
+          </div>`) : H`<p class="muted small" style="margin:0">كل الأمور تسير بشكل ممتاز ولا توجد تنبيهات عاجلة.</p>`}
         </div>
 
         <div class="card stack">
           <h2 style="margin:0">ملاحظات وأنماط غير معتادة</h2>
-          ${anomalies.length ? anomalies.map((a) => `<div class="alert ${LEVEL[a.level] || 'info'}">${esc(a.text)}</div>`).join('') : '<p class="muted small" style="margin:0">لا توجد مؤشرات غير طبيعية خلال آخر 30 يومًا.</p>'}
+          ${anomalies.length ? anomalies.map((a) => H`<div class="alert ${LEVEL[a.level] || 'info'}">${a.text}</div>`) : H`<p class="muted small" style="margin:0">لا توجد مؤشرات غير طبيعية خلال آخر 30 يومًا.</p>`}
         </div>
       </div>
 
@@ -68,32 +69,32 @@
           <span class="spacer"></span>
           <a class="btn sm soft" href="#po">فتح أوامر الشراء</a>
         </div>
-        ${forecast.length ? `<div class="table-wrap"><table>
+        ${forecast.length ? H`<div class="table-wrap"><table>
           <thead><tr><th>الصنف</th><th>الرصيد الحالي</th><th>معدل البيع/يوم</th><th>يكفي لـ</th><th>كمية الطلب المقترحة</th></tr></thead>
-          <tbody>${forecast.map((f) => `<tr>
-            <td><b>${esc(f.name)}</b></td>
+          <tbody>${forecast.map((f) => H`<tr>
+            <td><b>${f.name}</b></td>
             <td class="num">${num(f.stock)}</td>
             <td class="num">${num(f.perDay)}</td>
             <td class="num"><span class="pill ${f.daysLeft <= 3 ? 'bad' : f.daysLeft <= 7 ? 'warn' : 'info'}">${num(f.daysLeft)} يوم</span></td>
             <td class="num"><b>${num(f.suggestQty)}</b></td>
-          </tr>`).join('')}</tbody>
-        </table></div>` : '<p class="muted small" style="margin:0">لا توجد أصناف مهددة بالنفاد خلال الأسابيع الثلاثة القادمة.</p>'}
+          </tr>`)}</tbody>
+        </table></div>` : H`<p class="muted small" style="margin:0">لا توجد أصناف مهددة بالنفاد خلال الأسابيع الثلاثة القادمة.</p>`}
       </div>
-    </div>`;
+    </div>`);
 
     const ask = async (q) => {
       const a = $('#ans', main);
       const btn = $('#ask-btn', main);
       a.style.display = 'grid';
       a.style.gap = '6px';
-      a.innerHTML = `<div class="skel" style="height:18px;width:70%"></div><div class="skel" style="height:18px;width:90%"></div>`;
+      setHtml(a, H`<div class="skel" style="height:18px;width:70%"></div><div class="skel" style="height:18px;width:90%"></div>`);
       btn.disabled = true;
       try {
         const r = await api('/api/ai/ask', { method: 'POST', body: { question: q } });
         const sourceBadge = r.via === 'gemini' ? '<span class="pill good">تحليل ذكي</span>' : '<span class="pill info">من بيانات المحل المباشرة</span>';
-        a.innerHTML = `<div class="row">${sourceBadge}</div><div style="white-space:pre-wrap;color:var(--ink);font-size:0.95rem;line-height:1.7">${esc(r.answer)}</div>`;
+        setHtml(a, H`<div class="row">${R(sourceBadge)}</div><div style="white-space:pre-wrap;color:var(--ink);font-size:0.95rem;line-height:1.7">${r.answer}</div>`);
       } catch (e) {
-        a.innerHTML = `<div class="err">${esc(err(e))}</div>`;
+        setHtml(a, H`<div class="err">${err(e)}</div>`);
       } finally {
         btn.disabled = false;
       }
@@ -108,26 +109,26 @@
   P.notify = async function (main) {
     const [{ settings: s }, { inbox }] = await Promise.all([api('/api/notify/settings'), api('/api/notify/inbox')]);
     const ev = s.events;
-    main.innerHTML = `<div class="page stack">
+    setHtml(main, H`<div class="page stack">
       <div class="page-head">
         <div>
           <h1>التنبيهات وتقارير واتساب</h1>
           <p class="muted small" style="margin:0">إشعارات تلقائية وتقارير دورية تصل للمالك أو المدير عبر واتساب.</p>
         </div>
       </div>
-      ${help('كيف تعمل التنبيهات؟', [
+      ${R(help('كيف تعمل التنبيهات؟', [
         '<b>رابط واتساب المباشر:</b> يجهز النظام نص التقرير وتضغط «فتح واتساب» للإرسال فورًا بدون أي إعدادات معقدة.',
         '<b>واتساب Business API:</b> يرسل التنبيهات والتقارير تلقائيًا عند ضبط بيانات التكامل على الخادم.',
-      ])}
+      ]))}
       <form id="nf" class="card stack">
         <h2 style="margin:0">إعدادات التنبيهات</h2>
         <div class="grid2">
-          <label class="field">رقم واتساب المالك<input name="ownerPhone" class="ltr" inputmode="tel" placeholder="مثال: 01012345678" value="${esc(s.ownerPhone)}"></label>
-          <label class="field">رقم واتساب المدير (اختياري)<input name="managerPhone" class="ltr" inputmode="tel" placeholder="تصله نفس التنبيهات" value="${esc(s.managerPhone || '')}"></label>
+          <label class="field">رقم واتساب المالك<input name="ownerPhone" class="ltr" inputmode="tel" placeholder="مثال: 01012345678" value="${s.ownerPhone}"></label>
+          <label class="field">رقم واتساب المدير (اختياري)<input name="managerPhone" class="ltr" inputmode="tel" placeholder="تصله نفس التنبيهات" value="${s.managerPhone || ''}"></label>
         </div>
         <div class="field"><span>طريقة الإرسال</span><div class="modes">
-          <label class="chip-check"><input type="radio" name="mode" value="link" ${s.mode !== 'api' ? 'checked' : ''}><span>رابط واتساب (بسيط)</span></label>
-          <label class="chip-check"><input type="radio" name="mode" value="api" ${s.mode === 'api' ? 'checked' : ''}><span>Business API (تلقائي)</span></label>
+          <label class="chip-check"><input type="radio" name="mode" value="link" ${R(s.mode !== 'api' ? 'checked' : '')}><span>رابط واتساب (بسيط)</span></label>
+          <label class="chip-check"><input type="radio" name="mode" value="api" ${R(s.mode === 'api' ? 'checked' : '')}><span>Business API (تلقائي)</span></label>
         </div></div>
         <div class="field"><span>التنبيهات المفعّلة</span><div class="modes">
           ${[
@@ -139,14 +140,14 @@
             ['anomaly', 'أنماط غير معتادة'],
             ['debts', 'ديون متأخرة (يوميًا)'],
             ['expiry', 'قرب انتهاء الصلاحية'],
-          ].map(([k, l]) => `<label class="chip-check"><input type="checkbox" name="ev_${k}" ${ev[k] ? 'checked' : ''}><span>${l}</span></label>`).join('')}
+          ].map(([k, l]) => H`<label class="chip-check"><input type="checkbox" name="ev_${k}" ${R(ev[k] ? 'checked' : '')}><span>${l}</span></label>`)}
         </div></div>
         <div class="grid3">
           <label class="field">ساعة التقارير<input name="hour" type="number" min="0" max="23" value="${s.hour}"></label>
-          <label class="field">يوم التقرير الأسبوعي<select name="weeklyDay">${DAYS.map(([k, l]) => `<option value="${k}" ${s.weeklyDay === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <label class="field">يوم التقرير الأسبوعي<select name="weeklyDay">${DAYS.map(([k, l]) => H`<option value="${k}" ${R(s.weeklyDay === k ? 'selected' : '')}>${l}</option>`)}</select></label>
           <label class="field">تنبيه الخصم الكبير من (%)<input name="bigDiscountPct" type="number" min="1" max="100" value="${s.bigDiscountPct}"></label>
         </div>
-        <label class="row" style="gap:8px"><input type="checkbox" name="aiSummary" ${s.aiSummary ? 'checked' : ''}> تضمين ملخص تنفيذي ذكي في نهاية التقارير</label>
+        <label class="row" style="gap:8px"><input type="checkbox" name="aiSummary" ${R(s.aiSummary ? 'checked' : '')}> تضمين ملخص تنفيذي ذكي في نهاية التقارير</label>
         <div class="err" id="ne"></div>
         <div class="row" style="flex-wrap:wrap">
           <button class="btn primary" type="submit">حفظ الإعدادات</button>
@@ -161,15 +162,15 @@
         ${inbox.length ? inbox.slice(0, 40).map((n) => {
           const st = ST[n.status] || ST.pending;
           const link = n.status !== 'sent' && s.ownerPhone ? DK.waLink(s.ownerPhone, `*${n.title}*\n${n.text}`) : '';
-          return `<div class="card flat stack" style="gap:6px">
-            <div class="row"><b>${esc(n.title)}</b><span class="pill ${st[1]}">${st[0]}</span><span class="spacer"></span><span class="xs muted">${sdt(n.at)}</span></div>
-            <div style="white-space:pre-wrap" class="small">${esc(n.text)}</div>
-            ${n.error ? `<div class="err">${esc(n.error)}</div>` : ''}
-            ${link ? `<div class="row"><a class="btn sm primary" target="_blank" rel="noopener" href="${esc(link)}" data-done="${esc(n.id)}">${icon('chat')} فتح واتساب</a></div>` : ''}
+          return H`<div class="card flat stack" style="gap:6px">
+            <div class="row"><b>${n.title}</b><span class="pill ${st[1]}">${st[0]}</span><span class="spacer"></span><span class="xs muted">${R(sdt(n.at))}</span></div>
+            <div style="white-space:pre-wrap" class="small">${n.text}</div>
+            ${n.error ? H`<div class="err">${n.error}</div>` : ''}
+            ${link ? H`<div class="row"><a class="btn sm primary" target="_blank" rel="noopener" href="${link}" data-done="${n.id}">${R(icon('chat'))} فتح واتساب</a></div>` : ''}
           </div>`;
-        }).join('') : empty('لا توجد رسائل بعد', 'التنبيهات والتقارير الدورية ستظهر هنا فور صدورها.')}
+        }) : R(empty('لا توجد رسائل بعد', 'التنبيهات والتقارير الدورية ستظهر هنا فور صدورها.'))}
       </div>
-    </div>`;
+    </div>`);
 
     const f = $('#nf', main);
     const save = async () => {

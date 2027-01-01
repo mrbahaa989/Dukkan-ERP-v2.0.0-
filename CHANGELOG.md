@@ -8,12 +8,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 - **Storefront account module**: Extracted customer account modal logic (auth, orders, addresses, profile) into `public/store-account.js` using 100% `safeHtml` / `DK_SAFE.setHtml`, automatically bundled by `scripts/build-assets.mjs`.
-- **CSV & rep-sales backend modules**: Extracted CSV parsing and product CSV preview/import handlers into `src/routes-sales-csv.js` (re-exporting `parseCsv` from `src/routes-sales.js`) and field-rep sales, credit approvals, and collections into `src/field-reps-sales.js` while preserving 100% of exports.
-- **Expanded automated tests**: Added `test/admin-modules.test.js` and Playwright E2E coverage in `test/e2e/hardened-pages.spec.mjs` verifying `#purchases`, `#accounting` (`journal`, `trial`, `bs`, `vat`, `coa`), `#reps`, `#eta`, and `#hardware` (including EAN-13 scale barcode parsing).
+- **Backend & frontend modularization wave**:
+  - Backend: Extracted `src/routes-sales-csv.js`, `src/field-reps-sales.js`, `src/command-center-engines.js`, `src/sync-apply-sales.js`, `src/eta-docs.js`, `src/routes-reps-owner.js`, `src/app-wiring.js`, and `src/rep-security-risk.js` while preserving 100% of exports.
+  - Frontend: Extracted `public/pages-reps-tabs.js` (`window.DK_REPS_TABS`), `public/pages-rep-app-views.js` (`window.DK_REP_APP_VIEWS`), and `public/saas-admin-views.js` (`window.DK_SAAS_ADMIN_VIEWS`).
+- **Expanded automated tests**:
+  - Added `test/admin-modules.test.js` and `test/sqlite-migration-contracts.test.js` (PG schema parity, `VACUUM INTO` & JSON backup integrity/restore round-trip, idempotent legacy `dukkan.json` migration, and dual-process exclusive locking).
+  - Added static XSS regression test in `test/security-xss.test.js` enforcing zero direct `.innerHTML =` or `insertAdjacentHTML(` writes across `public/*.js` outside `public/safe-html.js`.
+  - Added Playwright E2E coverage in `test/e2e/hardened-pages.spec.mjs` and `test/e2e/full-coverage.spec.mjs` covering `#purchases`, `#accounting`, `#reps`, `#eta`, `#hardware`, `#owner`, `#command` (all 6 tabs), `#pos` discount & mixed split-payment checkout, `#launch`, `/inbox`, XSS payload regression, and mobile RTL/LTR overflow checks.
 
 ### Changed
-- **Completed `safeHtml` / `DK_SAFE.setHtml` rollout**: Eliminated all remaining `.innerHTML =` / `insertAdjacentHTML` writes across `public/store.js`, `public/store-account.js`, `public/core-pages.js`, `public/pages-rep-app.js`, `public/pages-commerce-cloud.js`, `public/pages-fin.js`, `public/pages-reps.js`, and `public/pages-enterprise.js`, and added `safeUrl` sanitization for campaign WhatsApp links.
-- **Backend modularization wave**: Split `src/routes-admin.js` (`routes-admin-sync.js`, `routes-admin-backups.js`), `src/hq-store.js` (`hq-store-schema.js`, `hq-store-licenses.js`), `src/books.js` (`books-purchases.js`), `src/routes-sales.js` (`routes-sales-csv.js`), and `src/field-reps.js` (`field-reps-sales.js`).
+- **Completed `safeHtml` / `DK_SAFE.setHtml` rollout across all `public/*.js`**: Eliminated all direct `.innerHTML =` and `insertAdjacentHTML(` writes across public, customer-facing, ERP, POS, command, admin, and SaaS scripts (loaded `/safe-html.js` on `track.html`, `receipt.html`, `portal.html`, `signup.html`, and `inbox.html`), keeping `public/pos-ui.js` under 700 lines.
+- **Modularization waves**: Split `src/routes-admin.js` (`routes-admin-sync.js`, `routes-admin-backups.js`), `src/hq-store.js` (`hq-store-schema.js`, `hq-store-licenses.js`), `src/books.js` (`books-purchases.js`), `src/routes-sales.js`, `src/field-reps.js`, `src/command-center.js`, `src/sync-apply.js`, `src/eta.js`, `src/routes-reps.js`, `src/app.js`, `src/rep-security.js`, `public/pages-reps.js`, `public/pages-rep-app.js`, and `public/saas-admin.js`.
+- **Cleaned duplicate script tags** in `public/saas-admin.html` (`safe-html.js` and `saas-admin-tabs.js`).
 
 ## [2.0.0] — 2026-12-31
 

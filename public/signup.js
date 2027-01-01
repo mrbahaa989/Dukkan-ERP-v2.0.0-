@@ -2,7 +2,8 @@
 (function () {
   'use strict';
   const $ = (s) => document.querySelector(s);
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const H = window.safeHtml;
+  const setHtml = window.DK_SAFE.setHtml;
 
   function showMsg(el, text, kind) {
     if (!el) return;
@@ -31,28 +32,28 @@
       const res = await fetch('/api/saas/plans');
       const data = await res.json();
       const plans = Array.isArray(data.plans) ? data.plans : [];
-      box.innerHTML = `<div class="card" style="display:grid;gap:10px">
+      setHtml(box, H`<div class="card" style="display:grid;gap:10px">
         <h2 style="margin:0;font-size:17px">الباقات المتاحة بعد التجربة المجانية</h2>
-        ${chosenPlan && chosenPlan !== 'trial' ? `<p class="small" style="margin:0;color:var(--accent-strong, #047857)">تم اختيار باقة <b>${esc(chosenPlan)}</b> (${chosenCycle === 'yearly' ? 'سنوي' : 'شهري'}) للترقية بعد انتهاء التجربة المجانية (14 يومًا).</p>` : ''}
+        ${chosenPlan && chosenPlan !== 'trial' ? H`<p class="small" style="margin:0;color:var(--accent-strong, #047857)">تم اختيار باقة <b>${chosenPlan}</b> (${chosenCycle === 'yearly' ? 'سنوي' : 'شهري'}) للترقية بعد انتهاء التجربة المجانية (14 يومًا).</p>` : ''}
         ${plans.map((p) => {
           const isPicked = chosenPlan ? p.id === chosenPlan : Boolean(p.popular);
           const price = chosenCycle === 'yearly' ? p.yearlyPrice : p.monthlyPrice;
           const unit = chosenCycle === 'yearly' ? 'ج.م/سنة' : 'ج.م/شهر';
-          return `
+          return H`
           <div style="border:1px solid ${isPicked ? 'var(--accent)' : 'var(--line)'};border-radius:12px;padding:12px;background:${isPicked ? 'var(--accent-soft, #ecfdf5)' : 'transparent'}">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-              <strong>${esc(p.nameAr)}${chosenPlan && p.id === chosenPlan ? ' · مختارة' : ''}</strong>
+              <strong>${p.nameAr}${chosenPlan && p.id === chosenPlan ? ' · مختارة' : ''}</strong>
               <span class="mono" style="font-weight:700;color:var(--accent-strong, #047857)">${price ? `${Number(price).toLocaleString('en-US')} ${unit}` : 'مجاني'}</span>
             </div>
             <ul style="margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:var(--muted);line-height:1.7">
-              ${(p.highlights || []).map((h) => `<li>${esc(h)}</li>`).join('')}
+              ${(p.highlights || []).map((h) => H`<li>${h}</li>`)}
             </ul>
           </div>
         `;
-        }).join('')}
-      </div>`;
+        })}
+      </div>`);
     } catch {
-      box.innerHTML = '';
+      box.textContent = '';
     }
   }
 

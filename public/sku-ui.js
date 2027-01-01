@@ -1,7 +1,9 @@
 /* Dukkan ERP — Mandatory Unique SKU/PLU UI helpers & HQ notice banner */
 (function () {
   'use strict';
-  const { api, $, esc, num, toast } = DK;
+  const { api, $, num, toast } = DK;
+  const H = window.safeHtml;
+  const setHtml = window.DK_SAFE.setHtml;
 
   function wireSkuField(dialogEl, { productId = null, isNew = false } = {}) {
     const input = $('input[name="sku"]', dialogEl);
@@ -90,7 +92,7 @@
         bar.textContent = access.reason || 'تم تقييد هذه النسخة مؤقتًا من الإدارة.';
       } else {
         const top = notices[0];
-        bar.innerHTML = `<b>${esc(top.title)}:</b> ${esc(top.message)}`;
+        setHtml(bar, H`<b>${top.title}:</b> ${top.message}`);
       }
       const main = document.querySelector('#app .main') || document.body;
       main.prepend(bar);

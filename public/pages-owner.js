@@ -2,7 +2,10 @@
 (function () {
   'use strict';
   const DK = window.DK;
-  const { api, $, esc, num, toast, icon } = DK;
+  const { api, $, num, toast, icon } = DK;
+  const H = window.safeHtml;
+  const R = window.rawHtml;
+  const setHtml = window.DK_SAFE.setHtml;
   const P = (window.DKP = window.DKP || {});
 
   const OWNER_GROUPS = [
@@ -76,11 +79,11 @@
 
   P.owner = async function (main) {
     if (!DK.owner()) {
-      main.innerHTML = `<div class="page"><div class="card empty"><b>هذه الصفحة مخصصة للمالك فقط</b><p class="small muted">سجّل الدخول بحساب المالك لعرض أدوات الإدارة المركزية.</p></div></div>`;
+      setHtml(main, H`<div class="page"><div class="card empty"><b>هذه الصفحة مخصصة للمالك فقط</b><p class="small muted">سجّل الدخول بحساب المالك لعرض أدوات الإدارة المركزية.</p></div></div>`);
       return;
     }
 
-    main.innerHTML = DK.skeleton(5);
+    setHtml(main, R(DK.skeleton(5)));
     const [health, licRes, integrity] = await Promise.all([
       api('/api/ops/health').catch(() => null),
       api('/api/license').catch(() => null),
@@ -96,14 +99,14 @@
       ? `${String(health.lastBackupAt).slice(0, 10)}`
       : 'لا توجد نسخ بعد';
 
-    main.innerHTML = `<div class="page stack-lg">
+    setHtml(main, H`<div class="page stack-lg">
       <div class="page-head">
         <div>
           <h1>لوحة المالك</h1>
           <p class="muted small" style="margin:0">كل الصفحات والأدوات والإعدادات الخاصة بك كمالك في مكان واحد — لا توجد صفحة مخفية عنك.</p>
         </div>
         <div class="row wrap" style="gap:8px">
-          ${saasAvailable ? `<a class="btn primary sm" href="/admin">بوابة إدارة المنصة (/admin)</a>` : ''}
+          ${saasAvailable ? H`<a class="btn primary sm" href="/admin">بوابة إدارة المنصة (/admin)</a>` : ''}
           <a class="btn sm soft" href="#settings">الإعدادات العامة</a>
           <button class="btn sm" type="button" id="owRefresh">تحديث</button>
         </div>
@@ -112,8 +115,8 @@
       <div class="grid4">
         <a class="kpi ${lic.cls}" href="#system">
           <span class="lbl2">حالة الترخيص</span>
-          <span class="val">${esc(lic.text)}</span>
-          <span class="sub">${esc(lic.sub)}</span>
+          <span class="val">${lic.text}</span>
+          <span class="sub">${lic.sub}</span>
         </a>
         <a class="kpi ${score === 100 ? 'good' : score != null ? 'warn' : ''}" href="#command">
           <span class="lbl2">دقة وصحة البيانات</span>
@@ -123,7 +126,7 @@
         <a class="kpi ${health?.backupStale ? 'warn' : 'good'}" href="#system">
           <span class="lbl2">النسخ الاحتياطي</span>
           <span class="val">${num(health?.backupsCount || 0)}</span>
-          <span class="sub">آخر نسخة: ${esc(backupText)}</span>
+          <span class="sub">آخر نسخة: ${backupText}</span>
         </a>
         <a class="kpi" href="#settings">
           <span class="lbl2">الجلسات النشطة</span>
@@ -139,42 +142,42 @@
             <p class="small muted" style="margin:4px 0 0">إدارة المحلات المشتركة، الباقات، طلبات الترقية، الإيصالات، وتكاملات Paymob والضرائب وواتساب.</p>
           </div>
           ${saasAvailable
-            ? `<a class="btn primary" href="/admin">فتح بوابة المنصة (/admin)</a>`
-            : `<span class="status-txt warn">مقفلة في وضع المحل الواحد</span>`}
+            ? H`<a class="btn primary" href="/admin">فتح بوابة المنصة (/admin)</a>`
+            : H`<span class="status-txt warn">مقفلة في وضع المحل الواحد</span>`}
         </div>
         ${saasAvailable
-          ? `<div class="notice good small">البوابة المركزية مفعّلة على هذا الخادم. يمكنك فتحها مباشرة وإدارة كل المشتركين والاشتراكات وحالة التكاملات.</div>`
-          : `<div class="notice small">لحماية نسخة المحل الفردي، تظل بوابة <code class="mono">/admin</code> مغلقة افتراضيًا. لتشغيلها ومعاينتها هنا، اضبط المتغير السري <code class="mono">SAAS_ADMIN_KEY</code> في إعدادات الخادم (Secrets) ثم أعد تشغيل السيرفر، وسيظهر زر الدخول مباشرة هنا.</div>`}
+          ? H`<div class="notice good small">البوابة المركزية مفعّلة على هذا الخادم. يمكنك فتحها مباشرة وإدارة كل المشتركين والاشتراكات وحالة التكاملات.</div>`
+          : H`<div class="notice small">لحماية نسخة المحل الفردي، تظل بوابة <code class="mono">/admin</code> مغلقة افتراضيًا. لتشغيلها ومعاينتها هنا، اضبط المتغير السري <code class="mono">SAAS_ADMIN_KEY</code> في إعدادات الخادم (Secrets) ثم أعد تشغيل السيرفر، وسيظهر زر الدخول مباشرة هنا.</div>`}
       </section>
 
-      ${OWNER_GROUPS.map((g) => `<section class="card stack" style="min-width:0;max-width:100%">
+      ${OWNER_GROUPS.map((g) => H`<section class="card stack" style="min-width:0;max-width:100%">
         <div>
-          <h2 style="margin:0">${esc(g.title)}</h2>
-          <p class="small muted" style="margin:2px 0 0">${esc(g.desc)}</p>
+          <h2 style="margin:0">${g.title}</h2>
+          <p class="small muted" style="margin:2px 0 0">${g.desc}</p>
         </div>
         <div class="grid2" style="gap:10px">
-          ${g.items.map(([id, title, desc]) => `<a class="card" href="#${esc(id)}" style="display:grid;gap:3px;padding:12px 14px;text-decoration:none;color:inherit;background:var(--bg);border:1px solid var(--line);min-width:0">
-            <b style="font-size:.95rem">${esc(title)}</b>
-            <span class="small muted">${esc(desc)}</span>
-          </a>`).join('')}
+          ${g.items.map(([id, title, desc]) => H`<a class="card" href="#${id}" style="display:grid;gap:3px;padding:12px 14px;text-decoration:none;color:inherit;background:var(--bg);border:1px solid var(--line);min-width:0">
+            <b style="font-size:.95rem">${title}</b>
+            <span class="small muted">${desc}</span>
+          </a>`)}
         </div>
-      </section>`).join('')}
+      </section>`)}
 
       <section class="card stack" style="min-width:0;max-width:100%">
         <div class="row wrap" style="gap:8px;align-items:center;justify-content:space-between">
           <div>
             <h2 style="margin:0">صفحات المطعم والكافيه (حسب نوع النشاط)</h2>
-            <p class="small muted" style="margin:2px 0 0">نشاطك الحالي: <b>${esc(formatTypeLabel(B.businessType))}</b></p>
+            <p class="small muted" style="margin:2px 0 0">نشاطك الحالي: <b>${formatTypeLabel(B.businessType)}</b></p>
           </div>
           <a class="btn sm" href="#settings">تغيير نوع النشاط</a>
         </div>
         ${isFood
-          ? `<div class="grid3" style="gap:10px">
+          ? H`<div class="grid3" style="gap:10px">
               <a class="card" href="#restaurant" style="padding:12px;text-decoration:none;color:inherit;background:var(--bg)"><b>المطعم والكافيه</b><div class="small muted">إعداد الطاولات والمنيو والوصفات</div></a>
               <a class="card" href="#floor" style="padding:12px;text-decoration:none;color:inherit;background:var(--bg)"><b>صالة الطاولات</b><div class="small muted">متابعة الطلبات المفتوحة والكباتن</div></a>
               <a class="card" href="#kitchen" style="padding:12px;text-decoration:none;color:inherit;background:var(--bg)"><b>شاشة المطبخ KDS</b><div class="small muted">تجهيز الطلبات لحظيًا</div></a>
             </div>`
-          : `<div class="notice small">الصفحات الثلاث (<b>المطعم والكافيه</b>، <b>صالة الطاولات</b>، <b>شاشة المطبخ KDS</b>) مخفية تلقائيًا من القائمة الجانبية حتى لا تزحم الواجهة لأن نشاطك ليس مطعمًا أو كافيه. بمجرد تغيير نوع النشاط من «الإعدادات» إلى مطعم أو كافيه ستظهر فورًا.</div>`}
+          : H`<div class="notice small">الصفحات الثلاث (<b>المطعم والكافيه</b>، <b>صالة الطاولات</b>، <b>شاشة المطبخ KDS</b>) مخفية تلقائيًا من القائمة الجانبية حتى لا تزحم الواجهة لأن نشاطك ليس مطعمًا أو كافيه. بمجرد تغيير نوع النشاط من «الإعدادات» إلى مطعم أو كافيه ستظهر فورًا.</div>`}
       </section>
 
       <section class="card stack" style="min-width:0;max-width:100%">
@@ -183,10 +186,10 @@
           <p class="small muted" style="margin:2px 0 0">روابط مباشرة لكل صفحة مستقلة خارج القائمة الجانبية — تفتح في نافذة جديدة.</p>
         </div>
         <div class="grid2" style="gap:10px">
-          ${EXTERNAL_PAGES.map((x) => `<a class="card" href="${esc(x.href)}" target="_blank" rel="noopener" style="display:grid;gap:3px;padding:12px 14px;text-decoration:none;color:inherit;background:var(--bg);border:1px solid var(--line);min-width:0">
-            <div class="row" style="gap:6px;align-items:center"><b style="font-size:.95rem">${esc(x.title)}</b><span class="spacer"></span><span class="mono small muted">${esc(x.href)}</span></div>
-            <span class="small muted">${esc(x.desc)}</span>
-          </a>`).join('')}
+          ${EXTERNAL_PAGES.map((x) => H`<a class="card" href="${x.href}" target="_blank" rel="noopener" style="display:grid;gap:3px;padding:12px 14px;text-decoration:none;color:inherit;background:var(--bg);border:1px solid var(--line);min-width:0">
+            <div class="row" style="gap:6px;align-items:center"><b style="font-size:.95rem">${x.title}</b><span class="spacer"></span><span class="mono small muted">${x.href}</span></div>
+            <span class="small muted">${x.desc}</span>
+          </a>`)}
         </div>
       </section>
 
@@ -212,7 +215,7 @@
           <span class="status-txt ${health?.geminiConfigured ? 'good' : 'warn'}">${health?.geminiConfigured ? 'الذكاء الاصطناعي مهيّأ' : 'الذكاء الاصطناعي غير مضبوط'}</span>
         </div>
       </section>
-    </div>`;
+    </div>`);
 
     const rf = $('#owRefresh', main);
     if (rf) rf.onclick = () => { toast('جاري التحديث...'); P.owner(main); };

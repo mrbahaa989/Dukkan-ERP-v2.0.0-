@@ -1,6 +1,7 @@
 (() => {
   const $ = (s) => document.querySelector(s);
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const H = window.safeHtml;
+  const setHtml = window.DK_SAFE.setHtml;
   const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
   const fmtDate = (iso) => {
     try {
@@ -120,7 +121,7 @@
       if (tpl.showLogo !== false && safeLogo) {
         $('#storeLogo').src = safeLogo;
         $('#storeLogo').style.display = 'block';
-        $('#navLogo').innerHTML = `<img src="${esc(safeLogo)}" alt="${esc(d.businessName || 'شعار')}" referrerpolicy="no-referrer">`;
+        setHtml($('#navLogo'), H`<img src="${safeLogo}" alt="${d.businessName || 'شعار'}" referrerpolicy="no-referrer">`);
       } else {
         $('#storeLogo').style.display = 'none';
         $('#navLogo').textContent = (d.businessName || 'د').trim().charAt(0) || 'د';
@@ -136,46 +137,45 @@
       if (hn && tpl.headerNote) { hn.textContent = tpl.headerNote; hn.style.display = 'block'; }
       $('#refundBanner').style.display = r.refunded ? 'block' : 'none';
 
-      $('#rcMeta').innerHTML = [
-        `<div>رقم الفاتورة: <strong class="num">#${esc(r.no)}</strong></div>`,
-        `<div>التاريخ: <strong class="num">${esc(fmtDate(r.at))}</strong></div>`,
-        `<div>العميل: <strong>${esc(r.customer || 'عميل نقدي')}</strong></div>`,
-        `<div>طريقة الدفع: <strong>${esc(METHOD_LABEL[r.method] || r.method || 'نقدي')}</strong></div>`,
-      ].join('');
+      setHtml(
+        $('#rcMeta'),
+        H`<div>رقم الفاتورة: <strong class="num">#${r.no}</strong></div><div>التاريخ: <strong class="num">${fmtDate(r.at)}</strong></div><div>العميل: <strong>${r.customer || 'عميل نقدي'}</strong></div><div>طريقة الدفع: <strong>${METHOD_LABEL[r.method] || r.method || 'نقدي'}</strong></div>`
+      );
 
-      $('#rcItems').innerHTML = (r.items || [])
-        .map(
-          (i) => `<tr>
-          <td>${esc(i.name)}</td>
-          <td class="num">${fmt(i.qty)}</td>
-          <td class="num">${fmt(i.price)}</td>
-          <td class="num">${fmt(Number(i.qty) * Number(i.price))} ${esc(cur)}</td>
-        </tr>`
-        )
-        .join('');
+      setHtml(
+        $('#rcItems'),
+        H`${(r.items || []).map(
+          (i) => H`<tr>
+            <td>${i.name}</td>
+            <td class="num">${fmt(i.qty)}</td>
+            <td class="num">${fmt(i.price)}</td>
+            <td class="num">${fmt(Number(i.qty) * Number(i.price))} ${cur}</td>
+          </tr>`
+        )}`
+      );
 
-      const sums = [`<div class="sum-row"><span>المجموع الفرعي</span><span class="num">${fmt(r.subtotal ?? r.total)} ${esc(cur)}</span></div>`];
+      const sums = [H`<div class="sum-row"><span>المجموع الفرعي</span><span class="num">${fmt(r.subtotal ?? r.total)} ${cur}</span></div>`];
       if (Number(r.discount) > 0) {
-        sums.push(`<div class="sum-row" style="color:var(--a-dark)"><span>الخصم${r.couponCode ? ` (${esc(r.couponCode)})` : ''}</span><span class="num">−${fmt(r.discount)} ${esc(cur)}</span></div>`);
+        sums.push(H`<div class="sum-row" style="color:var(--a-dark)"><span>الخصم${r.couponCode ? ` (${r.couponCode})` : ''}</span><span class="num">−${fmt(r.discount)} ${cur}</span></div>`);
       }
       if (tpl.showTax !== false && Number(r.tax) > 0) {
-        sums.push(`<div class="sum-row"><span>الضريبة</span><span class="num">${fmt(r.tax)} ${esc(cur)}</span></div>`);
+        sums.push(H`<div class="sum-row"><span>الضريبة</span><span class="num">${fmt(r.tax)} ${cur}</span></div>`);
       }
-      sums.push(`<div class="sum-row total"><span>الإجمالي النهائي</span><span class="num">${fmt(r.total)} ${esc(cur)}</span></div>`);
+      sums.push(H`<div class="sum-row total"><span>الإجمالي النهائي</span><span class="num">${fmt(r.total)} ${cur}</span></div>`);
       if (Array.isArray(r.payments) && r.payments.length > 0) {
         for (const pm of r.payments) {
-          sums.push(`<div class="sum-row"><span>${esc(METHOD_LABEL[pm.method] || pm.method)}</span><span class="num">${fmt(pm.amount)} ${esc(cur)}</span></div>`);
+          sums.push(H`<div class="sum-row"><span>${METHOD_LABEL[pm.method] || pm.method}</span><span class="num">${fmt(pm.amount)} ${cur}</span></div>`);
         }
       } else if (r.paid !== undefined) {
-        sums.push(`<div class="sum-row"><span>المدفوع</span><span class="num">${fmt(r.paid)} ${esc(cur)}</span></div>`);
+        sums.push(H`<div class="sum-row"><span>المدفوع</span><span class="num">${fmt(r.paid)} ${cur}</span></div>`);
       }
       if (Number(r.creditAmount) > 0 && !(Array.isArray(r.payments) && r.payments.some((p) => p.method === 'credit'))) {
-        sums.push(`<div class="sum-row"><span>المتبقي آجل</span><span class="num">${fmt(r.creditAmount)} ${esc(cur)}</span></div>`);
+        sums.push(H`<div class="sum-row"><span>المتبقي آجل</span><span class="num">${fmt(r.creditAmount)} ${cur}</span></div>`);
       }
       if (Number(r.change) > 0) {
-        sums.push(`<div class="sum-row"><span>الباقي</span><span class="num">${fmt(r.change)} ${esc(cur)}</span></div>`);
+        sums.push(H`<div class="sum-row"><span>الباقي</span><span class="num">${fmt(r.change)} ${cur}</span></div>`);
       }
-      $('#rcSums').innerHTML = sums.join('');
+      setHtml($('#rcSums'), H`${sums}`);
 
       const loyaltyParts = [];
       if (Number(r.pointsEarned) > 0) {

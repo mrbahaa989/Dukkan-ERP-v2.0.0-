@@ -6,6 +6,7 @@
   'use strict';
   const DK = window.DK;
   const { api, $, $$, esc, num, money, toast, dialog, confirmDialog } = DK;
+  const H = window.safeHtml, R = window.rawHtml, setHtml = window.DK_SAFE.setHtml;
   const P = (window.DKP = window.DKP || {});
   const errMsg = (e) => (e && e.message) || 'حدث خطأ غير متوقع';
   const sdt = (iso) => {
@@ -50,33 +51,33 @@
       </div>`;
 
       if (step === 1) {
-        root.innerHTML = `<div class="stack" style="gap:12px">
+        setHtml(root, H`<div class="stack" style="gap:12px">
           <div><h2 style="margin:0">إعداد متجرك في 3 خطوات</h2><p class="small muted" style="margin:4px 0 0">اختر قالب نشاطك التجاري ليتم تجهيز الأقسام والوحدات والتقارير تلقائيًا.</p></div>
-          ${stepBar}
+          ${R(stepBar)}
           <div class="grid2" style="gap:10px">
-            ${templates.map((t) => `<button type="button" class="card stack" data-ob-tpl="${esc(t.id)}" style="text-align:right;gap:4px;cursor:pointer;border:2px solid ${selectedTpl === t.id ? 'var(--accent)' : 'var(--line)'};padding:12px">
-              <b style="font-size:.95rem">${esc(t.title)}</b>
-              <span class="xs muted">${esc(t.subtitle)}</span>
-            </button>`).join('')}
+            ${templates.map((t) => H`<button type="button" class="card stack" data-ob-tpl="${t.id}" style="text-align:right;gap:4px;cursor:pointer;border:2px solid ${selectedTpl === t.id ? 'var(--accent)' : 'var(--line)'};padding:12px">
+              <b style="font-size:.95rem">${t.title}</b>
+              <span class="xs muted">${t.subtitle}</span>
+            </button>`)}
           </div>
           <div class="row"><button class="btn primary sm" type="button" id="obNext1">التالي ←</button><span class="spacer"></span><button class="btn sm" type="button" data-close>تخطي الآن</button></div>
-        </div>`;
+        </div>`);
         $$('[data-ob-tpl]', root).forEach((b) => { b.onclick = () => { selectedTpl = b.dataset.obTpl; renderStep(); }; });
         $('#obNext1', root).onclick = () => { step = 2; renderStep(); };
       } else if (step === 2) {
-        root.innerHTML = `<form class="stack" style="gap:10px" id="obForm2">
+        setHtml(root, H`<form class="stack" style="gap:10px" id="obForm2">
           <div><h2 style="margin:0">بيانات المنشأة والفروع</h2><p class="small muted" style="margin:4px 0 0">يمكنك تعديل أي بيان لاحقًا من الإعدادات في أي وقت.</p></div>
-          ${stepBar}
+          ${R(stepBar)}
           <div class="grid2" style="gap:10px">
-            <label class="field">اسم المنشأة<input name="businessName" value="${esc(state.businessName)}" required maxlength="80" placeholder="مثال: هايبر النور"></label>
-            <label class="field">رقم الهاتف<input name="phone" class="ltr" value="${esc(state.phone)}" placeholder="01000000000"></label>
-            <label class="field">نسبة الضريبة %<input name="taxRate" type="number" step="0.5" min="0" max="30" class="ltr" value="${esc(state.taxRate)}"></label>
-            <label class="field">الرقم الضريبي (اختياري — 9 أرقام)<input name="taxId" class="ltr mono" maxlength="9" value="${esc(state.taxId)}" placeholder="123456789"></label>
+            <label class="field">اسم المنشأة<input name="businessName" value="${state.businessName}" required maxlength="80" placeholder="مثال: هايبر النور"></label>
+            <label class="field">رقم الهاتف<input name="phone" class="ltr" value="${state.phone}" placeholder="01000000000"></label>
+            <label class="field">نسبة الضريبة %<input name="taxRate" type="number" step="0.5" min="0" max="30" class="ltr" value="${state.taxRate}"></label>
+            <label class="field">الرقم الضريبي (اختياري — 9 أرقام)<input name="taxId" class="ltr mono" maxlength="9" value="${state.taxId}" placeholder="123456789"></label>
           </div>
-          <label class="field">أسماء الفروع (افصل بينها بفاصلة)<input name="branchesText" value="${esc(state.branchesText)}" placeholder="الفرع الرئيسي، فرع المعادي"></label>
-          ${!info.hasData ? `<label class="row small" style="gap:8px;cursor:pointer"><input type="checkbox" name="loadDemo"${state.loadDemo ? ' checked' : ''}><span>تحميل بيانات تدريب واقعية لتجربة الكاشير والمدير المالي فورًا</span></label>` : ''}
+          <label class="field">أسماء الفروع (افصل بينها بفاصلة)<input name="branchesText" value="${state.branchesText}" placeholder="الفرع الرئيسي، فرع المعادي"></label>
+          ${!info.hasData ? H`<label class="row small" style="gap:8px;cursor:pointer"><input type="checkbox" name="loadDemo"${R(state.loadDemo ? ' checked' : '')}><span>تحميل بيانات تدريب واقعية لتجربة الكاشير والمدير المالي فورًا</span></label>` : ''}
           <div class="row"><button class="btn sm" type="button" id="obBack2">→ السابق</button><button class="btn primary sm" type="submit">التالي ←</button><span class="spacer"></span><button class="btn sm" type="button" data-close>إغلاق</button></div>
-        </form>`;
+        </form>`);
         $('#obBack2', root).onclick = () => { step = 1; renderStep(); };
         $('#obForm2', root).onsubmit = (ev) => {
           ev.preventDefault();
@@ -93,18 +94,18 @@
       } else {
         const tpl = templates.find((x) => x.id === selectedTpl) || templates[0];
         const branchList = state.branchesText.split(/[،,]/).map((s) => s.trim()).filter(Boolean);
-        root.innerHTML = `<div class="stack" style="gap:12px">
+        setHtml(root, H`<div class="stack" style="gap:12px">
           <div><h2 style="margin:0">متجرك جاهز للإطلاق!</h2><p class="small muted" style="margin:4px 0 0">راجع الملخص واضغط تفعيل لتجهيز كل القوالب واللوحات فورًا.</p></div>
-          ${stepBar}
+          ${R(stepBar)}
           <div class="card stack small" style="gap:6px;background:var(--bg)">
-            <div><b>النشاط:</b> ${esc(tpl?.title || '')}</div>
-            <div><b>اسم المنشأة:</b> ${esc(state.businessName || '—')}</div>
-            <div><b>الفروع (${branchList.length || 1}):</b> ${esc(branchList.join(' · ') || 'الفرع الرئيسي')}</div>
-            <div><b>الضريبة:</b> ${esc(state.taxRate)}% ${state.taxId ? `· الرقم الضريبي: ${esc(state.taxId)}` : ''}</div>
+            <div><b>النشاط:</b> ${tpl?.title || ''}</div>
+            <div><b>اسم المنشأة:</b> ${state.businessName || '—'}</div>
+            <div><b>الفروع (${branchList.length || 1}):</b> ${branchList.join(' · ') || 'الفرع الرئيسي'}</div>
+            <div><b>الضريبة:</b> ${state.taxRate}% ${state.taxId ? `· الرقم الضريبي: ${state.taxId}` : ''}</div>
             <div><b>بيانات تدريب:</b> ${state.loadDemo ? 'نعم (سيتم تحميل أصناف ومبيعات نموذجية)' : 'لا (بداية نظيفة)'}</div>
           </div>
           <div class="row"><button class="btn sm" type="button" id="obBack3">→ السابق</button><button class="btn primary sm" type="button" id="obFinish">تفعيل وبدء العمل ✓</button></div>
-        </div>`;
+        </div>`);
         $('#obBack3', root).onclick = () => { step = 2; renderStep(); };
         $('#obFinish', root).onclick = async (ev) => {
           ev.currentTarget.disabled = true;
@@ -312,7 +313,7 @@
 
   // ------------------------------------------------------------------ Main Route (#command)
   P.command = async function (main) {
-    main.innerHTML = `<div class="page stack"><div class="card small muted">جاري تحميل مركز القرار التنفيذي...</div></div>`;
+    setHtml(main, H`<div class="page stack"><div class="card small muted">جاري تحميل مركز القرار التنفيذي...</div></div>`);
     let payload;
     try {
       const endpoint = activeTab === 'accountant'
@@ -320,7 +321,7 @@
         : `/api/command/${activeTab}`;
       payload = await api(endpoint);
     } catch (e) {
-      main.innerHTML = `<div class="page stack"><div class="card"><p class="small err" style="margin:0">${esc(errMsg(e))}</p></div></div>`;
+      setHtml(main, H`<div class="page stack"><div class="card"><p class="small err" style="margin:0">${errMsg(e)}</p></div></div>`);
       return;
     }
 
@@ -331,7 +332,7 @@
             : activeTab === 'radar' ? renderRadar(payload)
               : renderIntegrity(payload);
 
-    main.innerHTML = `<div class="page stack">
+    setHtml(main, H`<div class="page stack">
       <div class="page-head">
         <div>
           <h1>مركز القرار التنفيذي والرقابة الذكية</h1>
@@ -352,8 +353,8 @@
         <button role="tab" data-ctab="integrity" aria-selected="${activeTab === 'integrity'}">فحص الدقة والصحة</button>
       </div>
 
-      ${bodyHtml}
-    </div>`;
+      ${R(bodyHtml)}
+    </div>`);
 
     $$('[data-ctab]', main).forEach((b) => (b.onclick = () => { activeTab = b.dataset.ctab; P.command(main); }));
     $('#cmdRefreshBtn', main).onclick = () => P.command(main);

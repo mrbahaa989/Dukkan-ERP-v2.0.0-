@@ -3,6 +3,9 @@
   'use strict';
   const DK = window.DK;
   const { api, $, $$, esc, num, toast, dialog } = DK;
+  const H = window.safeHtml;
+  const RAW = window.rawHtml;
+  const setHtml = window.DK_SAFE.setHtml;
   const P = (window.DKP = window.DKP || {});
   const R = '/api/erp/restaurant';
 
@@ -13,7 +16,7 @@
   const fmt = (n) => `${num(n)} <span class="small muted">${esc(DK.B?.currency || '')}</span>`;
   const canServe = () => DK.owner() || DK.can('restaurant');
   const canKitchen = () => DK.owner() || DK.can('kitchen');
-  const denied = (main) => { main.innerHTML = '<div class="page"><div class="card empty"><b>الصفحة دي محتاجة صلاحية «خدمة المطعم» أو «شاشة المطبخ».</b><p class="muted small">اطلب من المالك يغيّر صلاحيتك من «الموظفون والصلاحيات».</p></div></div>'; };
+  const denied = (main) => { setHtml(main, RAW('<div class="page"><div class="card empty"><b>الصفحة دي محتاجة صلاحية «خدمة المطعم» أو «شاشة المطبخ».</b><p class="muted small">اطلب من المالك يغيّر صلاحيتك من «الموظفون والصلاحيات».</p></div></div>')); };
   const fail = (e) => toast(e?.message || 'حصلت مشكلة، حاول تاني');
   const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } } };
 
@@ -67,14 +70,14 @@
       const walkIns = ov.orders.filter((o) => o.serviceType !== 'dine_in');
       const tableCard = (t) => {
         const s = tableState(t);
-        return `<button class="tbl tbl-${s.key}" type="button" data-table="${esc(t.id)}"><b>${esc(t.name)}</b><span class="small muted">${num(t.seats)} مقاعد${zones.length > 1 ? ` · ${esc(t.zone || '')}` : ''}</span><span class="pill">${esc(s.label)}</span>${s.order ? `<span class="small">${fmt(s.order.total)} · ${minsSince(s.order.createdAt)} د</span>` : ''}</button>`;
+        return H`<button class="tbl tbl-${s.key}" type="button" data-table="${t.id}"><b>${t.name}</b><span class="small muted">${num(t.seats)} مقاعد${zones.length > 1 ? ` · ${t.zone || ''}` : ''}</span><span class="pill">${s.label}</span>${s.order ? H`<span class="small">${RAW(fmt(s.order.total))} · ${minsSince(s.order.createdAt)} د</span>` : ''}</button>`;
       };
-      const orderCard = (o) => `<button class="tbl tbl-${o.status === 'ready' ? 'ready' : 'busy'}" type="button" data-order="${esc(o.id)}"><b>#${num(o.number)} · ${esc(SERVICE[o.serviceType] || '')}</b><span class="small muted">${esc(o.customerName || 'بدون اسم')}</span><span class="pill">${esc(STATUS[o.status] || o.status)}</span><span class="small">${fmt(o.total)} · ${minsSince(o.createdAt)} د</span></button>`;
-      root.innerHTML = `<div class="page-head"><div><h1>صالة المطعم</h1><p class="muted small">${num(free)} من ${num(tables.length)} طاولة متاحة · ${num(ov.orders.length)} طلب نشط</p></div>
+      const orderCard = (o) => H`<button class="tbl tbl-${o.status === 'ready' ? 'ready' : 'busy'}" type="button" data-order="${o.id}"><b>#${num(o.number)} · ${SERVICE[o.serviceType] || ''}</b><span class="small muted">${o.customerName || 'بدون اسم'}</span><span class="pill">${STATUS[o.status] || o.status}</span><span class="small">${RAW(fmt(o.total))} · ${minsSince(o.createdAt)} د</span></button>`;
+      setHtml(root, H`<div class="page-head"><div><h1>صالة المطعم</h1><p class="muted small">${num(free)} من ${num(tables.length)} طاولة متاحة · ${num(ov.orders.length)} طلب نشط</p></div>
         <div class="row"><button class="btn" type="button" data-new="takeaway">+ تيك أواي</button><button class="btn" type="button" data-new="delivery">+ توصيل</button><button class="btn" type="button" id="fl-refresh">تحديث</button></div></div>
-        ${zones.length > 1 ? `<div class="cats"><button class="btn sm" type="button" data-zone="" aria-pressed="${!zone}">كل المناطق</button>${zones.map((z) => `<button class="btn sm" type="button" data-zone="${esc(z)}" aria-pressed="${zone === z}">${esc(z)}</button>`).join('')}</div>` : ''}
-        ${tables.length ? `<div class="floor">${shown.map(tableCard).join('')}</div>` : `<div class="card empty"><b>لسه مفيش طاولات</b><p class="muted small">${DK.owner() ? 'أضف الطاولات وقائمة الطعام من صفحة «المطعم والكافيه» الأول.' : 'اطلب من المالك إضافة الطاولات.'}</p>${DK.owner() ? '<a class="btn primary" href="#restaurant">إعداد المطعم</a>' : ''}</div>`}
-        ${walkIns.length ? `<h2>طلبات التيك أواي والتوصيل</h2><div class="floor">${walkIns.map(orderCard).join('')}</div>` : ''}`;
+        ${zones.length > 1 ? H`<div class="cats"><button class="btn sm" type="button" data-zone="" aria-pressed="${!zone}">كل المناطق</button>${zones.map((z) => H`<button class="btn sm" type="button" data-zone="${z}" aria-pressed="${zone === z}">${z}</button>`)}</div>` : ''}
+        ${tables.length ? H`<div class="floor">${shown.map(tableCard)}</div>` : H`<div class="card empty"><b>لسه مفيش طاولات</b><p class="muted small">${DK.owner() ? 'أضف الطاولات وقائمة الطعام من صفحة «المطعم والكافيه» الأول.' : 'اطلب من المالك إضافة الطاولات.'}</p>${DK.owner() ? RAW('<a class="btn primary" href="#restaurant">إعداد المطعم</a>') : ''}</div>`}
+        ${walkIns.length ? H`<h2>طلبات التيك أواي والتوصيل</h2><div class="floor">${walkIns.map(orderCard)}</div>` : ''}`);
       $$('[data-zone]', root).forEach((b) => (b.onclick = () => { zone = b.dataset.zone; draw(); }));
       $$('[data-table]', root).forEach((b) => (b.onclick = () => {
         const t = ov.tables.find((x) => x.id === b.dataset.table);
@@ -105,13 +108,13 @@
         <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn primary" type="button" id="mp-send" disabled>${order ? 'إضافة للطلب' : 'إرسال للمطبخ'}</button>${order ? '' : '<button class="btn" type="button" id="mp-save" disabled>حفظ بدون إرسال</button>'}</div></div>`, true);
 
       const drawCats = () => {
-        $('#mp-cats', d).innerHTML = [['', 'الكل'], ...cats.map((c) => [c, c])].map(([v, l]) => `<button class="btn sm" type="button" data-cat="${esc(v)}" aria-pressed="${cat === v}">${esc(l)}</button>`).join('');
+        setHtml($('#mp-cats', d), H`${[['', 'الكل'], ...cats.map((c) => [c, c])].map(([v, l]) => H`<button class="btn sm" type="button" data-cat="${v}" aria-pressed="${cat === v}">${l}</button>`)}`);
         $$('[data-cat]', d).forEach((b) => (b.onclick = () => { cat = b.dataset.cat; drawCats(); drawGrid(); }));
       };
       const drawGrid = () => {
         const q = $('#mp-q', d).value.trim().toLowerCase();
         const list = menu.filter((m) => (!cat || (m.category || 'عام') === cat) && (!q || m.name.toLowerCase().includes(q)));
-        $('#mp-grid', d).innerHTML = list.length ? list.map((m) => `<button class="mi" type="button" data-mi="${esc(m.id)}"><b>${esc(m.name)}</b><span class="small muted">${fmt(m.price)}</span></button>`).join('') : '<p class="muted small">مفيش أصناف مطابقة.</p>';
+        setHtml($('#mp-grid', d), list.length ? H`${list.map((m) => H`<button class="mi" type="button" data-mi="${m.id}"><b>${m.name}</b><span class="small muted">${RAW(fmt(m.price))}</span></button>`)}` : RAW('<p class="muted small">مفيش أصناف مطابقة.</p>'));
         $$('[data-mi]', d).forEach((b) => (b.onclick = () => {
           const m = menu.find((x) => x.id === b.dataset.mi);
           const line = cart.find((l) => l.id === m.id && !l.notes);
@@ -121,10 +124,10 @@
       };
       const drawCart = () => {
         const total = cart.reduce((s, l) => s + l.qty * l.price, 0);
-        $('#mp-total', d).innerHTML = fmt(total);
+        setHtml($('#mp-total', d), RAW(fmt(total)));
         $('#mp-send', d).disabled = !cart.length;
         if ($('#mp-save', d)) $('#mp-save', d).disabled = !cart.length;
-        $('#mp-cart', d).innerHTML = cart.length ? cart.map((l, i) => `<div class="rline"><span class="rq"><button type="button" class="btn sm" data-dec="${i}" aria-label="تقليل">−</button><b>${num(l.qty)}</b><button type="button" class="btn sm" data-inc="${i}" aria-label="زيادة">+</button></span><span class="grow"><b>${esc(l.name)}</b><input class="note" data-note="${i}" maxlength="300" placeholder="ملاحظة للمطبخ (اختياري)" value="${esc(l.notes)}"></span><span class="num">${fmt(l.qty * l.price)}</span></div>`).join('') : '<p class="muted small">اضغط على صنف لإضافته للطلب.</p>';
+        setHtml($('#mp-cart', d), cart.length ? H`${cart.map((l, i) => H`<div class="rline"><span class="rq"><button type="button" class="btn sm" data-dec="${i}" aria-label="تقليل">−</button><b>${num(l.qty)}</b><button type="button" class="btn sm" data-inc="${i}" aria-label="زيادة">+</button></span><span class="grow"><b>${l.name}</b><input class="note" data-note="${i}" maxlength="300" placeholder="ملاحظة للمطبخ (اختياري)" value="${l.notes}"></span><span class="num">${RAW(fmt(l.qty * l.price))}</span></div>`)}` : RAW('<p class="muted small">اضغط على صنف لإضافته للطلب.</p>'));
         $$('[data-inc]', d).forEach((b) => (b.onclick = () => { cart[b.dataset.inc].qty += 1; drawCart(); }));
         $$('[data-dec]', d).forEach((b) => (b.onclick = () => { const l = cart[b.dataset.dec]; l.qty -= 1; if (l.qty <= 0) cart.splice(b.dataset.dec, 1); drawCart(); }));
         $$('[data-note]', d).forEach((inp) => (inp.onchange = () => { cart[inp.dataset.note].notes = inp.value.trim(); }));
@@ -235,25 +238,25 @@
     let seen = null;
     let last = { cooking: [], ready: [] };
 
-    const lineHtml = (o, l) => {
+      const lineHtml = (o, l) => {
       const fresh = o.readyAt && l.addedAt && l.addedAt > o.readyAt;
-      return `<li class="${fresh ? 'tk-new' : ''}"><b class="tk-q">${num(l.qty)}</b><span class="grow"><span class="tk-name">${esc(l.name)}</span>${optionsText(l) ? `<span class="small muted"> · ${optionsText(l)}</span>` : ''}${l.notes ? `<em class="tk-note">${esc(l.notes)}</em>` : ''}</span>${fresh ? '<span class="pill warn">جديد</span>' : ''}</li>`;
+      return H`<li class="${fresh ? 'tk-new' : ''}"><b class="tk-q">${num(l.qty)}</b><span class="grow"><span class="tk-name">${l.name}</span>${optionsText(l) ? H`<span class="small muted"> · ${RAW(optionsText(l))}</span>` : ''}${l.notes ? H`<em class="tk-note">${l.notes}</em>` : ''}</span>${fresh ? RAW('<span class="pill warn">جديد</span>') : ''}</li>`;
     };
     const ticket = (o, col) => {
       const since = col === 'cooking' ? o.sentAt || o.createdAt : o.readyAt || o.createdAt;
       const wait = minsSince(since);
       const tone = col === 'cooking' ? (wait >= 20 ? 'late' : wait >= 10 ? 'warn' : 'ok') : 'done';
       const buttons = col === 'cooking'
-        ? `<button class="btn primary tk-btn" type="button" data-id="${esc(o.id)}" data-status="ready">جاهز ✓</button>`
-        : `${canServe() ? `<button class="btn primary tk-btn" type="button" data-id="${esc(o.id)}" data-status="served">تم التقديم</button>` : ''}${canKitchen() ? `<button class="btn tk-btn" type="button" data-id="${esc(o.id)}" data-status="preparing">استرجاع</button>` : ''}`;
-      return `<article class="tk tk-${tone}"><header><b>#${num(o.number)}</b><span>${o.tableName ? esc(o.tableName) : esc(SERVICE[o.serviceType] || '')}</span><span class="spacer"></span><span class="tk-time">${num(wait)} د</span></header><ul>${o.items.map((l) => lineHtml(o, l)).join('')}</ul><footer class="row" style="gap:8px">${buttons}</footer></article>`;
+        ? H`<button class="btn primary tk-btn" type="button" data-id="${o.id}" data-status="ready">جاهز ✓</button>`
+        : H`${canServe() ? H`<button class="btn primary tk-btn" type="button" data-id="${o.id}" data-status="served">تم التقديم</button>` : ''}${canKitchen() ? H`<button class="btn tk-btn" type="button" data-id="${o.id}" data-status="preparing">استرجاع</button>` : ''}`;
+      return H`<article class="tk tk-${tone}"><header><b>#${num(o.number)}</b><span>${o.tableName ? o.tableName : SERVICE[o.serviceType] || ''}</span><span class="spacer"></span><span class="tk-time">${num(wait)} د</span></header><ul>${o.items.map((l) => lineHtml(o, l))}</ul><footer class="row" style="gap:8px">${buttons}</footer></article>`;
     };
 
     function draw() {
-      root.innerHTML = `<div class="page-head"><div><h1>شاشة المطبخ</h1><p class="muted small">${num(last.cooking.length)} قيد التحضير · ${num(last.ready.length)} جاهز · بتتحدّث لوحدها</p></div>
+      setHtml(root, H`<div class="page-head"><div><h1>شاشة المطبخ</h1><p class="muted small">${num(last.cooking.length)} قيد التحضير · ${num(last.ready.length)} جاهز · بتتحدّث لوحدها</p></div>
         <div class="row"><button class="btn" type="button" id="kd-sound" aria-pressed="${sound}">${sound ? '🔔 الصوت شغال' : '🔕 الصوت مقفول'}</button><button class="btn" type="button" id="kd-full">ملء الشاشة</button><button class="btn" type="button" id="kd-refresh">تحديث</button></div></div>
-        <div class="kds-cols"><section><h2>قيد التحضير</h2><div class="kds-list">${last.cooking.length ? last.cooking.map((o) => ticket(o, 'cooking')).join('') : '<div class="card empty">مفيش طلبات في المطبخ دلوقتي ✓</div>'}</div></section>
-        <section><h2>جاهز للتقديم</h2><div class="kds-list">${last.ready.length ? last.ready.map((o) => ticket(o, 'ready')).join('') : '<div class="card empty small">لا يوجد</div>'}</div></section></div>`;
+        <div class="kds-cols"><section><h2>قيد التحضير</h2><div class="kds-list">${last.cooking.length ? last.cooking.map((o) => ticket(o, 'cooking')) : RAW('<div class="card empty">مفيش طلبات في المطبخ دلوقتي ✓</div>')}</div></section>
+        <section><h2>جاهز للتقديم</h2><div class="kds-list">${last.ready.length ? last.ready.map((o) => ticket(o, 'ready')) : RAW('<div class="card empty small">لا يوجد</div>')}</div></section></div>`);
       $('#kd-sound', root).onclick = () => { sound = !sound; ls.set('dk_kds_sound', sound ? '1' : '0'); if (sound) beep(); draw(); };
       $('#kd-full', root).onclick = () => { if (document.fullscreenElement) document.exitFullscreen?.(); else root.requestFullscreen?.().catch(() => {}); };
       $('#kd-refresh', root).onclick = () => tick(false);
@@ -277,7 +280,7 @@
       draw();
     }
 
-    try { await tick(true); } catch (e) { root.innerHTML = `<div class="card empty"><b>تعذر تحميل شاشة المطبخ</b><p class="muted small">${esc(e.message)}</p></div>`; }
+    try { await tick(true); } catch (e) { setHtml(root, H`<div class="card empty"><b>تعذر تحميل شاشة المطبخ</b><p class="muted small">${e.message}</p></div>`); }
     poll(root, () => tick(false), 5000);
   };
 })();

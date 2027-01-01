@@ -2,6 +2,9 @@
 (function () {
   'use strict';
   const { api, $, $$, esc, num, toast, dialog } = DK;
+  const H = window.safeHtml;
+  const R = window.rawHtml;
+  const setHtml = window.DK_SAFE.setHtml;
 
   const METHOD_LABELS = {
     instapay: 'إنستاباي',
@@ -295,62 +298,62 @@
     const lim = p.limits || {};
     const base = tenantBase();
 
-    container.innerHTML = `<section class="card stack" style="max-width:820px;gap:14px">
-      ${renderReminderBanner(info)}
+    setHtml(container, H`<section class="card stack" style="max-width:820px;gap:14px">
+      ${R(renderReminderBanner(info))}
       <div class="row" style="align-items:center;flex-wrap:wrap;gap:8px">
         <h2 style="margin:0">الاشتراك والباقة (SaaS)</h2>
-        ${statusBadge(sub)}
+        ${R(statusBadge(sub))}
         <span class="spacer"></span>
         <button class="btn primary sm" type="button" id="saasUpgradeBtn">${sub.inGrace || sub.softSuspended ? 'جدّد الآن' : 'ترقية الباقة'}</button>
       </div>
       <div class="row small muted" style="flex-wrap:wrap;gap:12px">
-        <span>الباقة: <b>${esc(p.nameAr || t.plan)}</b></span>
-        <span>رابط المتجر: <a href="${esc(base)}/store" target="_blank" rel="noopener" class="mono">${esc(base)}/store</a></span>
-        <span>دورة الفوترة: <b>${esc(t.billingCycle === 'yearly' ? 'سنوي' : 'شهري')}</b></span>
+        <span>الباقة: <b>${p.nameAr || t.plan}</b></span>
+        <span>رابط المتجر: <a href="${base}/store" target="_blank" rel="noopener" class="mono">${base}/store</a></span>
+        <span>دورة الفوترة: <b>${t.billingCycle === 'yearly' ? 'سنوي' : 'شهري'}</b></span>
       </div>
       <div class="stack" style="gap:10px">
-        ${meter('المنتجات النشطة', u.products, lim.maxProducts)}
-        ${meter('الموظفين النشطين', u.users, lim.maxUsers)}
-        ${meter(`فواتير الشهر (${u.month || ''})`, u.monthlySales, lim.maxMonthlySales)}
+        ${R(meter('المنتجات النشطة', u.products, lim.maxProducts))}
+        ${R(meter('الموظفين النشطين', u.users, lim.maxUsers))}
+        ${R(meter(`فواتير الشهر (${u.month || ''})`, u.monthlySales, lim.maxMonthlySales))}
       </div>
 
-      ${payments.length ? `<div class="stack" style="gap:6px;padding-top:10px;border-top:1px solid var(--line)">
+      ${payments.length ? H`<div class="stack" style="gap:6px;padding-top:10px;border-top:1px solid var(--line)">
         <b class="small">مدفوعات Paymob الأخيرة</b>
-        ${payments.slice(0, 5).map((pay) => `<div class="row small" style="flex-wrap:wrap;gap:6px">
+        ${payments.slice(0, 5).map((pay) => H`<div class="row small" style="flex-wrap:wrap;gap:6px">
           <span class="pill ${pay.status === 'paid' ? 'good' : pay.status === 'failed' ? 'bad' : 'warn'}">${pay.status === 'paid' ? 'مدفوع' : pay.status === 'failed' ? 'فشل' : 'معلّق'}</span>
-          <span>${esc(pay.plan)} (${pay.billingCycle === 'yearly' ? 'سنوي' : 'شهري'})</span>
+          <span>${pay.plan} (${pay.billingCycle === 'yearly' ? 'سنوي' : 'شهري'})</span>
           <b class="mono">${num((pay.amountCents || 0) / 100)} ج.م</b>
           <span class="spacer"></span>
-          <span class="muted">${esc(String(pay.paidAt || pay.createdAt || '').slice(0, 10))}</span>
-        </div>`).join('')}
+          <span class="muted">${String(pay.paidAt || pay.createdAt || '').slice(0, 10)}</span>
+        </div>`)}
       </div>` : ''}
 
-      ${reqs.length ? `<div class="stack" style="gap:6px;padding-top:10px;border-top:1px solid var(--line)">
+      ${reqs.length ? H`<div class="stack" style="gap:6px;padding-top:10px;border-top:1px solid var(--line)">
         <b class="small">طلبات الترقية والتحويلات اليدوية</b>
-        ${reqs.slice(0, 5).map((r) => `<div class="stack" style="gap:2px;padding:6px 0;border-bottom:1px dashed var(--line)">
+        ${reqs.slice(0, 5).map((r) => H`<div class="stack" style="gap:2px;padding:6px 0;border-bottom:1px dashed var(--line)">
           <div class="row small" style="flex-wrap:wrap;gap:6px">
             <span class="pill ${r.status === 'approved' ? 'good' : r.status === 'rejected' ? 'bad' : 'warn'}">${r.status === 'approved' ? 'مقبول' : r.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة'}</span>
-            <span>${esc(r.requestedPlan)} (${r.billingCycle === 'yearly' ? 'سنوي' : 'شهري'})</span>
-            <span class="muted">· ${esc(METHOD_LABELS[r.method] || r.method || 'يدوي')}</span>
-            ${r.reference ? `<span class="mono muted">#${esc(r.reference)}</span>` : ''}
-            ${r.hasProof ? `<button class="btn xs" type="button" data-saas-proof="${esc(r.id)}">عرض الإيصال</button>` : ''}
+            <span>${r.requestedPlan} (${r.billingCycle === 'yearly' ? 'سنوي' : 'شهري'})</span>
+            <span class="muted">· ${METHOD_LABELS[r.method] || r.method || 'يدوي'}</span>
+            ${r.reference ? H`<span class="mono muted">#${r.reference}</span>` : ''}
+            ${r.hasProof ? H`<button class="btn xs" type="button" data-saas-proof="${r.id}">عرض الإيصال</button>` : ''}
             <span class="spacer"></span>
-            <span class="muted">${esc(String(r.createdAt || '').slice(0, 10))}</span>
+            <span class="muted">${String(r.createdAt || '').slice(0, 10)}</span>
           </div>
-          ${r.status === 'rejected' && r.rejectionReason ? `<div class="small" style="color:var(--bad)">سبب الرفض: ${esc(r.rejectionReason)}</div>` : ''}
-        </div>`).join('')}
+          ${r.status === 'rejected' && r.rejectionReason ? H`<div class="small" style="color:var(--bad)">سبب الرفض: ${r.rejectionReason}</div>` : ''}
+        </div>`)}
       </div>` : ''}
 
       <div class="stack" style="gap:8px;padding-top:10px;border-top:1px solid var(--line)">
         <b class="small">ملكية البيانات والنسخ الاحتياطي</b>
         <div class="row" style="flex-wrap:wrap;gap:8px">
-          <a class="btn sm" href="${esc(base)}/api/backup" download>تنزيل نسخة JSON</a>
-          <a class="btn sm" href="${esc(base)}/api/backup.db" download>تنزيل قاعدة SQLite (.db)</a>
+          <a class="btn sm" href="${base}/api/backup" download>تنزيل نسخة JSON</a>
+          <a class="btn sm" href="${base}/api/backup.db" download>تنزيل قاعدة SQLite (.db)</a>
           <span class="spacer"></span>
           <button class="btn sm danger" type="button" id="saasDeleteWsBtn">حذف المتجر نهائيًا</button>
         </div>
       </div>
-    </section>`;
+    </section>`);
 
     const upBtn = $('#saasUpgradeBtn', container);
     if (upBtn) upBtn.onclick = () => openUpgradeModal(info, () => renderSaasBilling(container));

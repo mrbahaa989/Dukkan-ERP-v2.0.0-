@@ -35,6 +35,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const H = window.safeHtml, R = window.rawHtml, setHtml = window.DK_SAFE.setHtml;
   const app = $('#app');
   let session = null, B = null, catalog = [];
 
@@ -76,7 +77,7 @@
 
   function dialog(html, wide) {
     const d = document.createElement('dialog');
-    d.innerHTML = html;
+    setHtml(d, typeof html === 'string' ? R(html) : html);
     d.style.cssText = `border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);width:min(94vw,${wide ? 900 : 560}px)`;
     document.body.appendChild(d);
     d.showModal();
@@ -217,7 +218,7 @@
     try {
       session = await api('/api/session').catch((e) => (e.offline && get('dk_basics') ? { authed: true, offline: true } : { _err: e.message || 'تعذر الاتصال بالخادم' }));
       if (session._err) {
-        app.innerHTML = `<div class="auth"><div class="card"><h1>تعذر تحميل Dukkan ERP</h1><p class="muted small">${esc(session._err)}</p><div class="row"><button class="btn primary" id="retryBoot" type="button">إعادة المحاولة</button></div></div></div>`;
+        setHtml(app, H`<div class="auth"><div class="card"><h1>تعذر تحميل Dukkan ERP</h1><p class="muted small">${session._err}</p><div class="row"><button class="btn primary" id="retryBoot" type="button">إعادة المحاولة</button></div></div></div>`);
         $('#retryBoot').onclick = boot;
         return;
       }
@@ -228,28 +229,29 @@
       $('.licbar')?.remove();
       if (owner()) api('/api/license').then(({ license: l }) => {
         const msg = l.status === 'expired' ? 'انتهى الترخيص: البيع واقف. فعّل نسخة من «النسخ الاحتياطي والترخيص».' : l.status === 'trial' && l.daysLeft <= 7 ? `فترة التجربة هتخلص بعد ${l.daysLeft} يوم.` : l.status === 'active' && l.daysLeft != null && l.daysLeft <= 7 ? `الترخيص هيخلص بعد ${l.daysLeft} يوم.` : '';
-        if (msg) document.body.insertAdjacentHTML('afterbegin', `<a class="licbar" href="#system">${esc(msg)} اضغط للتفعيل</a>`);
+        if (msg) { const a = document.createElement('a'); a.className = 'licbar'; a.href = '#system'; a.textContent = `${msg} اضغط للتفعيل`; document.body.prepend(a); }
       }).catch(() => {});
     } catch (e) {
-      app.innerHTML = `<div class="auth"><div class="card"><h1>حدث خطأ أثناء تشغيل الواجهة</h1><p class="muted small">${esc(e?.message || 'خطأ غير معروف')}</p><button class="btn primary" id="retryBoot" type="button">إعادة المحاولة</button></div></div>`;
+      setHtml(app, H`<div class="auth"><div class="card"><h1>حدث خطأ أثناء تشغيل الواجهة</h1><p class="muted small">${e?.message || 'خطأ غير معروف'}</p><button class="btn primary" id="retryBoot" type="button">إعادة المحاولة</button></div></div>`);
       $('#retryBoot').onclick = boot;
     }
   }
 
   function auth(setup) {
     const linkToken = new URLSearchParams(location.hash.slice(1)).get('setup') || '';
-    app.innerHTML = `<div class="auth"><form class="card" id="f"><div class="row"><div class="brand" dir="ltr"><img src="/favicon.svg" alt="Dukkan ERP" style="width:32px;height:32px;border-radius:9px;display:block"><span style="font-weight:800;letter-spacing:0.05em">DUKKAN <span class="mono" style="color:var(--accent);font-weight:700">ERP</span></span></div><span class="spacer"></span><button class="btn sm" id="authLangBtn" type="button">${esc(lang === 'ar' ? 'EN' : 'عربي')}</button></div>
-      <h1>${setup ? t('setupTitle') : t('loginTitle')}</h1>${setup ? `<p class="muted small">${t('setupLead')}</p><div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm soft" type="button" id="quickDemoFill">تعبئة سريعة: سوبر ماركت تجريبي</button><a class="btn sm" href="/store">المتجر العام</a><a class="btn sm" href="/track">تتبع طلب</a></div><label class="field" for="b">${t('biz')}<input type="text" id="b" required placeholder="مثال: أسواق النور"></label>
+    const setupBlock = setup ? H`<p class="muted small">${t('setupLead')}</p><div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm soft" type="button" id="quickDemoFill">تعبئة سريعة: سوبر ماركت تجريبي</button><a class="btn sm" href="/store">المتجر العام</a><a class="btn sm" href="/track">تتبع طلب</a></div><label class="field" for="b">${t('biz')}<input type="text" id="b" required placeholder="مثال: أسواق النور"></label>
       <label class="field">نوع النشاط<select id="businessType"><option value="general">محل تجاري عام</option><option value="pharmacy">صيدلية</option><option value="clothing">ملابس وأحذية</option><option value="electronics">موبايلات وإلكترونيات</option><option value="hardware">أدوات ومواد بناء</option><option value="bookshop">مكتبة وهدايا</option><option value="auto_parts">قطع غيار سيارات</option><option value="spice_shop">عطارة وأوزان</option><option value="mini_market">ميني ماركت</option><option value="supermarket">سوبر ماركت</option><option value="hypermarket">هايبر ماركت</option><option value="wholesale">تجارة جملة وتوزيع</option><option value="retail_wholesale">جملة وقطاعي</option><option value="restaurant">مطعم</option><option value="cafe">كافيه</option></select></label>
       <label class="field">حجم المحل<select id="businessSize"><option value="single_small">صغير</option><option value="single_medium">متوسط</option><option value="single_large" selected>كبير — محل واحد</option></select></label>
       <label class="field">بدء سريع ببيانات تجريبية واقعية (اختياري)<select id="demoProfile"><option value="">بدون بيانات تجريبية (ابدأ فارغًا)</option><option value="supermarket">سوبر ماركت (أصناف + عروض + باقات + عملاء)</option><option value="restaurant">مطعم وكافيه (طاولات + وجبات + طلبات)</option><option value="spice_shop">عطارة وأوزان (بهارات + مكسرات بالوزن)</option><option value="retail_electronics">ملابس وإلكترونيات (باركود + أوامر شراء)</option></select></label>
-      <div class="field"><span>طرق البيع المستخدمة</span><div class="modes"><label class="chip-check"><input type="checkbox" name="salesMode" value="piece" checked><span>بالقطعة</span></label><label class="chip-check"><input type="checkbox" name="salesMode" value="weight" checked><span>بالوزن / الكيلو</span></label><label class="chip-check"><input type="checkbox" name="salesMode" value="wholesale" checked><span>جملة</span></label><label class="chip-check"><input type="checkbox" name="salesMode" value="retail" checked><span>قطاعي</span></label><label class="chip-check"><input type="checkbox" name="salesMode" value="dine_in"><span>داخل المطعم</span></label><label class="chip-check"><input type="checkbox" name="salesMode" value="takeaway"><span>تيك أواي</span></label><label class="chip-check"><input type="checkbox" name="salesMode" value="delivery"><span>توصيل</span></label></div></div>` : ''}
-      ${!setup ? `<label class="field" for="un">${lang === 'ar' ? 'اسم المستخدم' : 'Username'}<input type="text" id="un" autocomplete="username" maxlength="40" required placeholder="${lang === 'ar' ? 'owner أو المالك أو اسم الموظف' : 'owner, staff, or employee name'}"></label>` : ''}
-      <label class="field" for="pw">${t('password')} ${setup ? `<span class="hint">${t('pwHint')}</span>` : ''}<input type="password" id="pw" autocomplete="${setup ? 'new-password' : 'current-password'}" required></label>
-      ${!setup ? `<p class="small muted" style="margin:0">${t('loginHint')}</p>` : ''}
-      ${setup && session.setupTokenRequired && !linkToken ? `<label class="field" for="st">Setup token<input type="password" id="st" class="ltr"></label>` : setup && session.setupLocalOnly ? `<p class="small muted" style="margin:0">${lang === 'ar' ? 'لحماية الإعداد الأول: لا يعمل التجهيز عن بُعد إلا بعد ضبط SETUP_TOKEN على الخادم، أو من localhost فقط.' : 'For safety, remote setup requires SETUP_TOKEN on the server; otherwise use localhost.'}</p>` : ''}
+      <div class="field"><span>طرق البيع المستخدمة</span><div class="modes"><label class="chip-check"><input type="checkbox" name="salesMode" value="piece" checked><span>بالقطعة</span></label><label class="chip-check"><input type="checkbox" name="salesMode" value="weight" checked><span>بالوزن / الكيلو</span></label><label class="chip-check"><input type="checkbox" name="salesMode" value="wholesale" checked><span>جملة</span></label><label class="chip-check"><input type="checkbox" name="salesMode" value="retail" checked><span>قطاعي</span></label><label class="chip-check"><input type="checkbox" name="salesMode" value="dine_in"><span>داخل المطعم</span></label><label class="chip-check"><input type="checkbox" name="salesMode" value="takeaway"><span>تيك أواي</span></label><label class="chip-check"><input type="checkbox" name="salesMode" value="delivery"><span>توصيل</span></label></div></div>` : '';
+    const userBlock = !setup ? H`<label class="field" for="un">${lang === 'ar' ? 'اسم المستخدم' : 'Username'}<input type="text" id="un" autocomplete="username" maxlength="40" required placeholder="${lang === 'ar' ? 'owner أو المالك أو اسم الموظف' : 'owner, staff, or employee name'}"></label>` : '';
+    const tokBlock = setup && session.setupTokenRequired && !linkToken ? H`<label class="field" for="st">Setup token<input type="password" id="st" class="ltr"></label>` : setup && session.setupLocalOnly ? H`<p class="small muted" style="margin:0">${lang === 'ar' ? 'لحماية الإعداد الأول: لا يعمل التجهيز عن بُعد إلا بعد ضبط SETUP_TOKEN على الخادم، أو من localhost فقط.' : 'For safety, remote setup requires SETUP_TOKEN on the server; otherwise use localhost.'}</p>` : '';
+    setHtml(app, H`<div class="auth"><form class="card" id="f"><div class="row"><div class="brand" dir="ltr"><img src="/favicon.svg" alt="Dukkan ERP" style="width:32px;height:32px;border-radius:9px;display:block"><span style="font-weight:800;letter-spacing:0.05em">DUKKAN <span class="mono" style="color:var(--accent);font-weight:700">ERP</span></span></div><span class="spacer"></span><button class="btn sm" id="authLangBtn" type="button">${lang === 'ar' ? 'EN' : 'عربي'}</button></div>
+      <h1>${setup ? t('setupTitle') : t('loginTitle')}</h1>${setupBlock}${userBlock}
+      <label class="field" for="pw">${t('password')} ${setup ? H`<span class="hint">${t('pwHint')}</span>` : ''}<input type="password" id="pw" autocomplete="${setup ? 'new-password' : 'current-password'}" required></label>
+      ${!setup ? H`<p class="small muted" style="margin:0">${t('loginHint')}</p>` : ''}${tokBlock}
       <div class="err" id="err"></div><div class="row"><button class="btn primary" style="flex:1" type="submit">${setup ? t('start') : t('login')}</button></div>
-      <div class="row small muted" style="justify-content:center;gap:14px;padding-top:6px;border-top:1px solid var(--line)"><a href="/store">المتجر الإلكتروني</a><a href="/track">تتبع الطلب</a></div></form></div>`;
+      <div class="row small muted" style="justify-content:center;gap:14px;padding-top:6px;border-top:1px solid var(--line)"><a href="/store">المتجر الإلكتروني</a><a href="/track">تتبع الطلب</a></div></form></div>`);
     const authLangBtn = $('#authLangBtn');
     if (authLangBtn) authLangBtn.onclick = () => { lang = window.DK_I18N ? window.DK_I18N.toggleLang() : (lang === 'ar' ? 'en' : 'ar'); set('dk_lang', lang); document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; auth(setup); };
     const qdf = $('#quickDemoFill');
@@ -313,27 +315,28 @@
     if (savedTheme === 'dark' || savedTheme === 'light') document.documentElement.setAttribute('data-theme', savedTheme);
     const nav = NAV.map((s) => {
       const items = s.items.filter((i) => pages().includes(i[0]) && (!owner() || PRIMARY_OWNER_PAGES.includes(i[0])));
-      return items.length ? `${s.g ? `<div class="grp">${esc(grpLabel(s.g))}</div>` : ''}${items.map((i) => `<a class="nav" href="#${i[0]}" data-page="${i[0]}" title="${esc(navLabel(i))}">${icon(i[2])}<span>${esc(navLabel(i))}</span></a>`).join('')}` : '';
-    }).join('');
-    const tabs = (owner() ? (isFoodBusiness() ? ['home', 'floor', 'kitchen', 'pos'] : ['home', 'pos', 'orders', 'products']) : ['home', 'floor', 'kitchen', 'pos', 'orders', 'sales', 'products', 'customers', 'purchases', 'expenses', 'accounting'].filter((x) => pages().includes(x)).slice(0, 4)).map((p) => { const l = label(p); const txt = navLabel(l); return `<a class="nav" href="#${p}" data-page="${p}">${icon(l[2])}<span>${esc(txt.replace(' والولاء', '').replace('فواتير ', ''))}</span></a>`; }).join('');
-    app.innerHTML = `<div class="shell" id="shell"><nav class="rail" aria-label="${esc(tr('erpAllPages', 'القائمة الرئيسية'))}"><div class="brand-row"><a class="brand" href="#home" dir="ltr" aria-label="Dukkan ERP"><img class="brand-mark" src="/favicon.svg" alt="" style="width:30px;height:30px;border-radius:8px;background:none;padding:0;display:block;flex-shrink:0"><span style="font-weight:800;letter-spacing:0.05em;font-size:.98rem">DUKKAN <span class="mono" style="color:var(--accent-strong);font-weight:700;font-size:.82rem">ERP</span></span></a><button class="icon-btn" id="collapse-btn" type="button" title="${esc(tr('erpCollapse', 'طي القائمة'))}" aria-label="${esc(tr('erpCollapse', 'طي القائمة'))}">☰</button></div>${nav}
+      return items.length ? H`${s.g ? H`<div class="grp">${grpLabel(s.g)}</div>` : ''}${items.map((i) => H`<a class="nav" href="#${i[0]}" data-page="${i[0]}" title="${navLabel(i)}">${R(icon(i[2]))}<span>${navLabel(i)}</span></a>`)}` : '';
+    });
+    const tabs = (owner() ? (isFoodBusiness() ? ['home', 'floor', 'kitchen', 'pos'] : ['home', 'pos', 'orders', 'products']) : ['home', 'floor', 'kitchen', 'pos', 'orders', 'sales', 'products', 'customers', 'purchases', 'expenses', 'accounting'].filter((x) => pages().includes(x)).slice(0, 4)).map((p) => { const l = label(p); const txt = navLabel(l); return H`<a class="nav" href="#${p}" data-page="${p}">${R(icon(l[2]))}<span>${txt.replace(' والولاء', '').replace('فواتير ', '')}</span></a>`; });
+    const ownerExt = owner() ? H`${B.saasAdminAvailable ? H`<a href="/admin" target="_blank" rel="noopener">${tr('erpAdmin', 'إدارة المنصة')}</a>` : ''}<a href="/handover-kit" target="_blank" rel="noopener">${tr('erpHandover', 'العقد والتسليم')}</a><a href="/guide" target="_blank" rel="noopener">${tr('erpGuide', 'دليل التثبيت')}</a><a href="/inbox" target="_blank" rel="noopener">${tr('erpInbox', 'واتساب')}</a>` : '';
+    setHtml(app, H`<div class="shell" id="shell"><nav class="rail" aria-label="${tr('erpAllPages', 'القائمة الرئيسية')}"><div class="brand-row"><a class="brand" href="#home" dir="ltr" aria-label="Dukkan ERP"><img class="brand-mark" src="/favicon.svg" alt="" style="width:30px;height:30px;border-radius:8px;background:none;padding:0;display:block;flex-shrink:0"><span style="font-weight:800;letter-spacing:0.05em;font-size:.98rem">DUKKAN <span class="mono" style="color:var(--accent-strong);font-weight:700;font-size:.82rem">ERP</span></span></a><button class="icon-btn" id="collapse-btn" type="button" title="${tr('erpCollapse', 'طي القائمة')}" aria-label="${tr('erpCollapse', 'طي القائمة')}">☰</button></div>${nav}
       <div class="rail-foot">
-        <div class="rail-ext">${owner() ? `${B.saasAdminAvailable ? `<a href="/admin" target="_blank" rel="noopener">${esc(tr('erpAdmin', 'إدارة المنصة'))}</a>` : ''}<a href="/handover-kit" target="_blank" rel="noopener">${esc(tr('erpHandover', 'العقد والتسليم'))}</a><a href="/guide" target="_blank" rel="noopener">${esc(tr('erpGuide', 'دليل التثبيت'))}</a><a href="/inbox" target="_blank" rel="noopener">${esc(tr('erpInbox', 'واتساب'))}</a>` : ''}<a href="/store" target="_blank" rel="noopener">${esc(tr('erpStorefront', 'المتجر العام'))}</a></div>
-        <div class="rail-user">${esc(B.businessName || '')} · ${owner() ? esc(tr('erpOwner', 'المالك')) : esc(B.me || tr('erpStaff', 'موظف'))}</div>
-        <button class="nav" id="lo" type="button">${icon('logout')}<span>${esc(tr('erpSignOut', 'تسجيل الخروج'))}</span></button>
+        <div class="rail-ext">${ownerExt}<a href="/store" target="_blank" rel="noopener">${tr('erpStorefront', 'المتجر العام')}</a></div>
+        <div class="rail-user">${B.businessName || ''} · ${owner() ? tr('erpOwner', 'المالك') : (B.me || tr('erpStaff', 'موظف'))}</div>
+        <button class="nav" id="lo" type="button">${R(icon('logout'))}<span>${tr('erpSignOut', 'تسجيل الخروج')}</span></button>
       </div></nav>
       <div class="main-wrap">
         <header class="desk-bar">
-          <button class="cmd-trigger" id="gs2" type="button"><span>${esc(tr('erpSearchPh', 'بحث سريع عن منتج، عميل، فاتورة أو صفحة...'))}</span><span class="spacer"></span><span class="kbd">Ctrl+K</span></button>
+          <button class="cmd-trigger" id="gs2" type="button"><span>${tr('erpSearchPh', 'بحث سريع عن منتج، عميل، فاتورة أو صفحة...')}</span><span class="spacer"></span><span class="kbd">Ctrl+K</span></button>
           <span class="spacer"></span>
-          <a class="btn sm soft" href="#pos">${icon('cart')} ${esc(tr('erpQuickSale', 'بيع سريع'))}</a>
-          <button class="btn sm" id="lang-btn" type="button" title="${esc(tr('langToggleTitle', 'Switch language'))}">${esc(tr('langToggle', 'EN'))}</button>
-          <button class="icon-btn" id="theme-btn" type="button" title="${esc(tr('erpTheme', 'تبديل المظهر'))}" aria-label="${esc(tr('erpTheme', 'تبديل المظهر'))}">◐</button>
+          <a class="btn sm soft" href="#pos">${R(icon('cart'))} ${tr('erpQuickSale', 'بيع سريع')}</a>
+          <button class="btn sm" id="lang-btn" type="button" title="${tr('langToggleTitle', 'Switch language')}">${tr('langToggle', 'EN')}</button>
+          <button class="icon-btn" id="theme-btn" type="button" title="${tr('erpTheme', 'تبديل المظهر')}" aria-label="${tr('erpTheme', 'تبديل المظهر')}">◐</button>
         </header>
-        <header class="topbar"><div class="brand" dir="ltr" aria-label="Dukkan ERP"><img class="brand-mark" src="/favicon.svg" alt="" style="width:28px;height:28px;border-radius:8px;background:none;padding:0;display:block;flex-shrink:0"></div><h1 id="ptitle" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></h1><button class="btn sm" id="lang-btn2" type="button" aria-label="${esc(tr('langToggleTitle', 'Switch language'))}">${esc(tr('langToggle', 'EN'))}</button><button class="icon-btn" id="theme-btn2" type="button" aria-label="${esc(tr('erpTheme', 'المظهر'))}">◐</button><button class="icon-btn" id="gs" type="button" aria-label="${esc(tr('search', 'بحث'))} (Ctrl+K)">⌘</button></header>
+        <header class="topbar"><div class="brand" dir="ltr" aria-label="Dukkan ERP"><img class="brand-mark" src="/favicon.svg" alt="" style="width:28px;height:28px;border-radius:8px;background:none;padding:0;display:block;flex-shrink:0"></div><h1 id="ptitle" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></h1><button class="btn sm" id="lang-btn2" type="button" aria-label="${tr('langToggleTitle', 'Switch language')}">${tr('langToggle', 'EN')}</button><button class="icon-btn" id="theme-btn2" type="button" aria-label="${tr('erpTheme', 'المظهر')}">◐</button><button class="icon-btn" id="gs" type="button" aria-label="${tr('search', 'بحث')} (Ctrl+K)">⌘</button></header>
         <main class="main" id="main"></main>
       </div>
-      <nav class="tabbar" aria-label="Quick navigation">${tabs}<button class="nav" id="moreb" type="button">${icon('more')}<span>${esc(tr('erpMore', 'المزيد'))}</span></button></nav></div>`;
+      <nav class="tabbar" aria-label="Quick navigation">${tabs}<button class="nav" id="moreb" type="button">${R(icon('more'))}<span>${tr('erpMore', 'المزيد')}</span></button></nav></div>`);
     $('#lo').onclick = logout;
     $('#gs').onclick = $('#gs2').onclick = () => window.DKP?.search?.();
     const toggleTheme = () => { const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); set('dk_theme', next); };
@@ -369,8 +372,8 @@
     const fn = legacy[p] || window.DKP?.[p];
     const main = $('#main');
     window.scrollTo(0, 0);
-    Promise.resolve(fn ? fn(main) : (main.innerHTML = '<div class="page"><div class="card empty"><b>الصفحة غير متاحة</b></div></div>')).catch((err) => {
-      main.innerHTML = `<div class="page"><div class="card empty"><b>حصلت مشكلة في تحميل الصفحة</b>${esc(err.message)}<br><button class="btn" id="retry" type="button" style="margin-top:10px">حاول تاني</button></div></div>`;
+    Promise.resolve(fn ? fn(main) : setHtml(main, H`<div class="page"><div class="card empty"><b>الصفحة غير متاحة</b></div></div>`)).catch((err) => {
+      setHtml(main, H`<div class="page"><div class="card empty"><b>حصلت مشكلة في تحميل الصفحة</b>${err.message}<br><button class="btn" id="retry" type="button" style="margin-top:10px">حاول تاني</button></div></div>`);
       $('#retry').onclick = route;
     });
   }

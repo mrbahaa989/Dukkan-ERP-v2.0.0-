@@ -104,17 +104,15 @@ test('frontend dynamic URLs, brand logos, and colors are sanitized against XSS a
   assert.match(readPub('core-pages.js'), /safeColor.*s\.brandColor/);
 });
 
-test('frontend dynamic URLs, brand logos, and colors are sanitized against XSS and protocol-relative redirects', () => {
-  const readPub = (f) => fs.readFileSync(path.join(process.cwd(), 'public', f), 'utf8');
-  assert.match(readPub('pages-growth-ops.js'), /startsWith\('\/\/'\)/);
-  assert.match(readPub('pages-growth.js'), /safeColor/);
-  assert.match(readPub('pages-growth.js'), /safeUrl/);
-  assert.match(readPub('pages-enterprise.js'), /safeUrl.*d\.qrUrl/);
-  assert.match(readPub('pages-orders.js'), /safeUrl.*o\.trackingUrl/);
-  assert.match(readPub('pages-orders.js'), /safeUrl.*m\.link/);
-  assert.match(readPub('pages-rep-app.js'), /safeUrl.*rel\.downloadUrl/);
-  assert.match(readPub('pages-crm-growth.js'), /safeUrl.*a\.href/);
-  assert.match(readPub('pages-launch.js'), /safeUrl.*st\.href/);
-  assert.match(readPub('core-pages.js'), /safeUrl.*s\.brandLogo/);
-  assert.match(readPub('core-pages.js'), /safeColor.*s\.brandColor/);
+test('public/*.js contains zero direct innerHTML= or insertAdjacentHTML writes outside safe-html.js', () => {
+  const pubDir = path.join(process.cwd(), 'public');
+  const files = fs.readdirSync(pubDir).filter((f) => f.endsWith('.js') && f !== 'safe-html.js');
+  const offenders = [];
+  for (const f of files) {
+    const src = fs.readFileSync(path.join(pubDir, f), 'utf8');
+    if (/\.innerHTML\s*=|insertAdjacentHTML\s*\(/.test(src)) {
+      offenders.push(f);
+    }
+  }
+  assert.deepEqual(offenders, [], `Unsafe DOM HTML sink found in: ${offenders.join(', ')}`);
 });

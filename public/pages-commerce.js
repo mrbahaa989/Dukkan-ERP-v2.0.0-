@@ -7,6 +7,7 @@
   'use strict';
   const DK = window.DK;
   const { api, $, $$, esc, num, money, toast, dialog, confirmDialog, icon, waLink } = DK;
+  const H = window.safeHtml, R = window.rawHtml, setHtml = window.DK_SAFE.setHtml;
   const P = (window.DKP = window.DKP || {});
   const cur = () => esc(DK.B?.currency || 'جنيه');
   const err = (e) => (e && e.message) || 'حدث خطأ غير متوقع';
@@ -18,7 +19,7 @@
     if (!el) return;
     el.className = mode || '';
     el.dir = 'rtl';
-    el.innerHTML = html;
+    setHtml(el, typeof html === 'string' ? R(html) : html);
     window.print();
   };
 
@@ -124,15 +125,15 @@
     const activeCoupons = coupons.filter((c) => c.active !== false).length;
     const totalUses = coupons.reduce((s, c) => s + (Number(c.usedCount) || 0), 0);
 
-    main.innerHTML = `<div class="page stack">
+    setHtml(main, H`<div class="page stack">
       <div class="page-head">
         <div>
           <h1>العروض والكوبونات والباقات المخفضة</h1>
           <p class="muted small" style="margin:0">محرك خصومات موحّد يعمل تلقائيًا داخل الكاشير والمتجر الإلكتروني مع خصم مكونات الباقات من المخزون.</p>
         </div>
-        ${isOwner ? `<div class="row" style="gap:8px;flex-wrap:wrap">
-          <button class="btn" type="button" id="new-bundle">${icon('plus')} باقة جديدة</button>
-          <button class="btn primary" type="button" id="new-coupon">${icon('plus')} كوبون جديد</button>
+        ${isOwner ? H`<div class="row" style="gap:8px;flex-wrap:wrap">
+          <button class="btn" type="button" id="new-bundle">${R(icon('plus'))} باقة جديدة</button>
+          <button class="btn primary" type="button" id="new-coupon">${R(icon('plus'))} كوبون جديد</button>
         </div>` : ''}
       </div>
 
@@ -149,39 +150,39 @@
       </div>
 
       ${promoTab === 'coupons'
-        ? (coupons.length ? `<div class="table-wrap"><table>
-          <thead><tr><th>الكود</th><th>العنوان</th><th>الخصم</th><th>الحد الأدنى</th><th>الاستخدام</th><th>ينتهي في</th><th>الحالة</th>${isOwner ? '<th></th>' : ''}</tr></thead>
-          <tbody>${coupons.map((c) => `<tr>
-            <td class="mono"><b>${esc(c.code)}</b></td>
-            <td>${esc(c.title || c.code)}</td>
-            <td class="num">${c.type === 'percent' ? `${num(c.value)}%` : `${num(c.value)} ${cur()}`}${c.maxDiscount > 0 ? `<br><span class="xs muted">حد أقصى ${num(c.maxDiscount)}</span>` : ''}</td>
-            <td class="num">${c.minOrder > 0 ? `${num(c.minOrder)} ${cur()}` : '—'}</td>
+        ? (coupons.length ? H`<div class="table-wrap"><table>
+          <thead><tr><th>الكود</th><th>العنوان</th><th>الخصم</th><th>الحد الأدنى</th><th>الاستخدام</th><th>ينتهي في</th><th>الحالة</th>${isOwner ? H`<th></th>` : ''}</tr></thead>
+          <tbody>${coupons.map((c) => H`<tr>
+            <td class="mono"><b>${c.code}</b></td>
+            <td>${c.title || c.code}</td>
+            <td class="num">${c.type === 'percent' ? `${num(c.value)}%` : H`${num(c.value)} ${R(cur())}`}${c.maxDiscount > 0 ? H`<br><span class="xs muted">حد أقصى ${num(c.maxDiscount)}</span>` : ''}</td>
+            <td class="num">${c.minOrder > 0 ? H`${num(c.minOrder)} ${R(cur())}` : '—'}</td>
             <td class="num">${num(c.usedCount || 0)}${c.maxUses > 0 ? ` / ${num(c.maxUses)}` : ''}</td>
-            <td class="small">${c.expiresAt ? esc(sdate(c.expiresAt)) : 'مفتوح'}</td>
+            <td class="small">${c.expiresAt ? sdate(c.expiresAt) : 'مفتوح'}</td>
             <td><span class="pill ${c.active !== false ? 'good' : 'off'}">${c.active !== false ? 'فعّال' : 'موقوف'}</span></td>
-            ${isOwner ? `<td class="row nowrap" style="gap:6px">
-              <button class="btn xs" type="button" data-toggle-c="${esc(c.id)}" data-active="${c.active !== false ? '1' : '0'}">${c.active !== false ? 'إيقاف' : 'تفعيل'}</button>
-              <button class="btn xs danger" type="button" data-del-c="${esc(c.id)}">حذف</button>
+            ${isOwner ? H`<td class="row nowrap" style="gap:6px">
+              <button class="btn xs" type="button" data-toggle-c="${c.id}" data-active="${c.active !== false ? '1' : '0'}">${c.active !== false ? 'إيقاف' : 'تفعيل'}</button>
+              <button class="btn xs danger" type="button" data-del-c="${c.id}">حذف</button>
             </td>` : ''}
-          </tr>`).join('')}</tbody>
-        </table></div>` : '<div class="card empty"><b>لا توجد كوبونات بعد</b><p>أنشئ أول كود خصم لاستخدامه في الكاشير وحملات واتساب والمتجر الإلكتروني.</p></div>')
-        : (bundles.length ? `<div class="grid2">${bundles.map((b) => `<div class="card stack">
+          </tr>`)}</tbody>
+        </table></div>` : H`<div class="card empty"><b>لا توجد كوبونات بعد</b><p>أنشئ أول كود خصم لاستخدامه في الكاشير وحملات واتساب والمتجر الإلكتروني.</p></div>`)
+        : (bundles.length ? H`<div class="grid2">${bundles.map((b) => H`<div class="card stack">
           <div class="row">
             <div>
-              <h2 style="margin:0">${esc(b.name)}</h2>
-              ${b.description ? `<span class="xs muted">${esc(b.description)}</span>` : ''}
+              <h2 style="margin:0">${b.name}</h2>
+              ${b.description ? H`<span class="xs muted">${b.description}</span>` : ''}
             </div>
             <span class="spacer"></span>
-            <span class="pill good">توفير ${num(b.saving || 0)} ${cur()}</span>
+            <span class="pill good">توفير ${num(b.saving || 0)} ${R(cur())}</span>
           </div>
-          <div class="list">${(b.items || []).map((it) => `<div><span class="grow">${esc(it.name)}</span><span class="mono small">× ${num(it.qty)}</span></div>`).join('')}</div>
+          <div class="list">${(b.items || []).map((it) => H`<div><span class="grow">${it.name}</span><span class="mono small">× ${num(it.qty)}</span></div>`)}</div>
           <div class="row">
-            <div><b style="font-size:1.1rem">${money(b.price)}</b> <span class="xs muted" style="text-decoration:line-through">${money(b.regularTotal || 0)}</span></div>
+            <div><b style="font-size:1.1rem">${R(money(b.price))}</b> <span class="xs muted" style="text-decoration:line-through">${R(money(b.regularTotal || 0))}</span></div>
             <span class="spacer"></span>
-            ${isOwner ? `<button class="btn xs danger" type="button" data-del-b="${esc(b.id)}">حذف</button>` : ''}
+            ${isOwner ? H`<button class="btn xs danger" type="button" data-del-b="${b.id}">حذف</button>` : ''}
           </div>
-        </div>`).join('')}</div>` : '<div class="card empty"><b>لا توجد باقات بعد</b><p>اجمع عدة منتجات في باقة واحدة بسعر مميز لزيادة متوسط الفاتورة.</p></div>')}
-    </div>`;
+        </div>`)}</div>` : H`<div class="card empty"><b>لا توجد باقات بعد</b><p>اجمع عدة منتجات في باقة واحدة بسعر مميز لزيادة متوسط الفاتورة.</p></div>`)}
+    </div>`);
 
     $$('[data-pt]', main).forEach((b) => (b.onclick = () => { promoTab = b.dataset.pt; P.promotions(main); }));
 
@@ -284,7 +285,7 @@
           const r = document.createElement('div');
           r.className = 'row';
           r.style.gap = '8px';
-          r.innerHTML = `<select class="bi-p grow">${opts}</select><input class="bi-q" type="number" step="any" min="0.001" value="1" style="width:90px" aria-label="الكمية"><button class="btn sm danger" type="button" aria-label="إزالة">✕</button>`;
+          setHtml(r, H`<select class="bi-p grow">${R(opts)}</select><input class="bi-q" type="number" step="any" min="0.001" value="1" style="width:90px" aria-label="الكمية"><button class="btn sm danger" type="button" aria-label="إزالة">✕</button>`);
           $('button', r).onclick = () => r.remove();
           $('#bi-list', d).appendChild(r);
         };
@@ -322,19 +323,19 @@
     const totalValue = orders.filter((o) => o.status !== 'cancelled').reduce((s, o) => s + (Number(o.total) || 0), 0);
     const savingAlerts = comparison.filter((c) => c.savingPerUnit > 0).length;
 
-    main.innerHTML = `<div class="page stack">
+    setHtml(main, H`<div class="page stack">
       <div class="page-head">
         <div>
           <h1>أوامر الشراء ومقارنة أسعار الموردين</h1>
           <p class="muted small" style="margin:0">أنشئ أوامر شراء وتابع الاستلام الجزئي والكامل مع تحديث المخزون والتكلفة تلقائيًا.</p>
         </div>
-        <button class="btn primary" type="button" id="new-po">${icon('plus')} أمر شراء جديد</button>
+        <button class="btn primary" type="button" id="new-po">${R(icon('plus'))} أمر شراء جديد</button>
       </div>
 
       <div class="grid4">
         <div class="kpi accent"><span class="lbl2">أوامر قيد المتابعة</span><span class="val">${num(openCount)}</span><span class="sub">مسودة / مُرسل / جزئي</span></div>
         <div class="kpi"><span class="lbl2">إجمالي الأوامر</span><span class="val">${num(orders.length)}</span><span class="sub">باستثناء الملغي</span></div>
-        <div class="kpi"><span class="lbl2">قيمة المشتريات المخططة</span><span class="val" style="font-size:1.25rem">${money(totalValue)}</span><span class="sub">${cur()}</span></div>
+        <div class="kpi"><span class="lbl2">قيمة المشتريات المخططة</span><span class="val" style="font-size:1.25rem">${R(money(totalValue))}</span><span class="sub">${R(cur())}</span></div>
         <div class="kpi"><span class="lbl2">فرص توفير</span><span class="val">${num(savingAlerts)}</span><span class="sub">أصناف بأسعار متباينة</span></div>
       </div>
 
@@ -344,37 +345,37 @@
       </div>
 
       ${poTab === 'orders'
-        ? (orders.length ? `<div class="table-wrap"><table>
+        ? (orders.length ? H`<div class="table-wrap"><table>
           <thead><tr><th>#</th><th>المورد</th><th>الأصناف</th><th>الإجمالي</th><th>التاريخ المتوقع</th><th>الحالة</th><th></th></tr></thead>
           <tbody>${orders.map((o) => {
             const st = PO_ST[o.status] || PO_ST.draft;
             const summary = (o.items || []).map((it) => `${it.name} (${it.receivedQty || 0}/${it.qty})`).slice(0, 2).join('، ') + ((o.items || []).length > 2 ? '…' : '');
-            return `<tr>
-              <td class="mono">PO-${esc(o.no)}</td>
-              <td><b>${esc(o.supplierName)}</b>${o.note ? `<br><span class="xs muted">${esc(o.note)}</span>` : ''}</td>
-              <td class="small">${esc(summary)}</td>
-              <td class="num"><b>${money(o.total)}</b></td>
-              <td class="small">${o.expectedDate ? esc(sdate(o.expectedDate)) : '—'}</td>
+            return H`<tr>
+              <td class="mono">PO-${o.no}</td>
+              <td><b>${o.supplierName}</b>${o.note ? H`<br><span class="xs muted">${o.note}</span>` : ''}</td>
+              <td class="small">${summary}</td>
+              <td class="num"><b>${R(money(o.total))}</b></td>
+              <td class="small">${o.expectedDate ? sdate(o.expectedDate) : '—'}</td>
               <td><span class="pill ${st[1]}">${st[0]}</span></td>
               <td class="row nowrap" style="gap:6px">
-                ${o.status === 'draft' ? `<button class="btn xs" type="button" data-po-st="${esc(o.id)}" data-st="sent">إرسال</button>` : ''}
-                ${(o.status === 'draft' || o.status === 'sent' || o.status === 'partial') ? `<button class="btn xs primary" type="button" data-po-rx="${esc(o.id)}">استلام</button><button class="btn xs danger" type="button" data-po-st="${esc(o.id)}" data-st="cancelled">إلغاء</button>` : ''}
+                ${o.status === 'draft' ? H`<button class="btn xs" type="button" data-po-st="${o.id}" data-st="sent">إرسال</button>` : ''}
+                ${(o.status === 'draft' || o.status === 'sent' || o.status === 'partial') ? H`<button class="btn xs primary" type="button" data-po-rx="${o.id}">استلام</button><button class="btn xs danger" type="button" data-po-st="${o.id}" data-st="cancelled">إلغاء</button>` : ''}
               </td>
             </tr>`;
-          }).join('')}</tbody>
-        </table></div>` : '<div class="card empty"><b>لا توجد أوامر شراء بعد</b><p>ابدأ بإنشاء أمر شراء لتنظيم التوريد ومقارنة أسعار الموردين.</p></div>')
-        : (comparison.length ? `<div class="table-wrap"><table>
+          })}</tbody>
+        </table></div>` : H`<div class="card empty"><b>لا توجد أوامر شراء بعد</b><p>ابدأ بإنشاء أمر شراء لتنظيم التوريد ومقارنة أسعار الموردين.</p></div>`)
+        : (comparison.length ? H`<div class="table-wrap"><table>
           <thead><tr><th>الصنف</th><th>أفضل مورد</th><th>أقل سعر</th><th>أعلى سعر</th><th>وفر الوحدة</th><th>تفاصيل الموردين</th></tr></thead>
-          <tbody>${comparison.map((row) => `<tr>
-            <td><b>${esc(row.productName)}</b><br><span class="xs muted">تكلفة حالية: ${num(row.currentCost)} · بيع: ${num(row.salePrice)}</span></td>
-            <td><span class="pill good">${esc(row.bestSupplier)}</span></td>
-            <td class="num"><b>${num(row.bestCost)}</b> ${cur()}</td>
-            <td class="num">${num(row.maxCost)} ${cur()}</td>
-            <td class="num" style="color:${row.savingPerUnit > 0 ? 'var(--good,#059669)' : 'inherit'}">${row.savingPerUnit > 0 ? `${num(row.savingPerUnit)} ${cur()}` : '—'}</td>
-            <td class="xs">${(row.suppliers || []).map((s) => `${esc(s.supplierName)}: <b>${num(s.lastCost)}</b> (${num(s.ordersCount)})`).join(' · ')}</td>
-          </tr>`).join('')}</tbody>
-        </table></div>` : '<div class="card empty"><b>لا توجد بيانات مقارنة بعد</b><p>تظهر مقارنة الأسعار تلقائيًا بعد تسجيل أوامر شراء أو فواتير شراء.</p></div>')}
-    </div>`;
+          <tbody>${comparison.map((row) => H`<tr>
+            <td><b>${row.productName}</b><br><span class="xs muted">تكلفة حالية: ${num(row.currentCost)} · بيع: ${num(row.salePrice)}</span></td>
+            <td><span class="pill good">${row.bestSupplier}</span></td>
+            <td class="num"><b>${num(row.bestCost)}</b> ${R(cur())}</td>
+            <td class="num">${num(row.maxCost)} ${R(cur())}</td>
+            <td class="num" style="color:${row.savingPerUnit > 0 ? 'var(--good,#059669)' : 'inherit'}">${row.savingPerUnit > 0 ? H`${num(row.savingPerUnit)} ${R(cur())}` : '—'}</td>
+            <td class="xs">${(row.suppliers || []).map((s, idx) => H`${idx ? ' · ' : ''}${s.supplierName}: <b>${num(s.lastCost)}</b> (${num(s.ordersCount)})`)}</td>
+          </tr>`)}</tbody>
+        </table></div>` : H`<div class="card empty"><b>لا توجد بيانات مقارنة بعد</b><p>تظهر مقارنة الأسعار تلقائيًا بعد تسجيل أوامر شراء أو فواتير شراء.</p></div>`)}
+    </div>`);
 
     $$('[data-pot]', main).forEach((b) => (b.onclick = () => { poTab = b.dataset.pot; P.po(main); }));
 
@@ -449,7 +450,7 @@
         const row = document.createElement('div');
         row.className = 'row';
         row.style.gap = '8px';
-        row.innerHTML = `<select class="po-p grow">${prodOpts}</select><input class="po-q" type="number" step="any" min="0.001" value="1" style="width:85px" aria-label="الكمية"><input class="po-c" type="number" step="0.01" min="0" value="${Number(products[0]?.cost) || 0}" style="width:100px" aria-label="سعر التكلفة"><button class="btn sm danger" type="button" aria-label="إزالة">✕</button>`;
+        setHtml(row, H`<select class="po-p grow">${R(prodOpts)}</select><input class="po-q" type="number" step="any" min="0.001" value="1" style="width:85px" aria-label="الكمية"><input class="po-c" type="number" step="0.01" min="0" value="${Number(products[0]?.cost) || 0}" style="width:100px" aria-label="سعر التكلفة"><button class="btn sm danger" type="button" aria-label="إزالة">✕</button>`);
         const sel = $('.po-p', row);
         const costInp = $('.po-c', row);
         sel.onchange = () => {

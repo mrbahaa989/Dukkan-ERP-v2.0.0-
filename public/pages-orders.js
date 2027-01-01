@@ -3,6 +3,9 @@
   'use strict';
   const DK = window.DK;
   const { api, $, $$, esc, num, toast, dialog } = DK;
+  const H = window.safeHtml;
+  const R = window.rawHtml;
+  const setHtml = window.DK_SAFE.setHtml;
   const P = (window.DKP = window.DKP || {});
   const { help, money } = P.util;
   const err = (e) => (e && e.message) || 'حصلت مشكلة';
@@ -21,24 +24,25 @@
     const cols = [['new', 'طلبات جديدة'], ['preparing', 'بيتجهّز'], ['out', 'مع المندوب']];
     if (!cols.some(([k]) => k === tab)) tab = 'new';
     const card = (o) => {
-      const lines = o.lines.map((l) => `<div class="row small"><span class="grow">${esc(l.name)} × ${num(l.qty)}</span><span>${money(l.qty * l.price)}</span>${l.short ? `<span class="pill bad" title="الرصيد الحالي">الرصيد ${num(l.stock)} بس</span>` : ''}</div>`).join('');
-      const un = o.unmatched.length ? `<div class="warnbox small"><b>كلام لسه محتاج تحديد:</b> ${o.unmatched.map((u) => esc(u.text)).join(' · ')}<br>اضغط «تعديل» وحدد الصنف.</div>` : '';
-      const acts = { new: `<button class="btn sm" data-a="edit">تعديل</button><button class="btn sm" data-a="prep">ابدأ التجهيز</button><button class="btn sm primary" data-a="out">جاهز + مندوب</button>`, preparing: `<button class="btn sm" data-a="edit">تعديل</button><button class="btn sm primary" data-a="out">جاهز + مندوب</button>`, out: `<button class="btn sm primary" data-a="done">تم الاستلام ✓</button>` }[o.status] || '';
-      return `<article class="card stack order" data-id="${o.id}" style="gap:6px"><div class="row"><b>#${o.no}</b><span class="pill info">${SRC[o.source] || o.source}</span><span class="spacer"></span><span class="small muted">${ago(o.createdAt)}</span></div>
-        <div><b>${esc(o.customerName || 'عميل')}</b> <span class="muted small" dir="ltr">${esc(o.phone || '')}</span></div>${o.address ? `<div class="small muted">📍 ${esc(o.address)}</div>` : ''}${o.note ? `<div class="small">📝 ${esc(o.note)}</div>` : ''}
-        ${lines || '<div class="small muted">مفيش أصناف</div>'}${un}
-        ${o.status === 'out' ? `<div class="small">🛵 المندوب: <b>${esc(o.courierName)}</b> ${esc(o.courierPhone || '')}</div>` : ''}
-        <div class="row"><b>الإجمالي ${money(o.total)}</b>${o.discount ? `<span class="small pill good">خصم ${money(o.discount)}</span>` : ''}${o.deliveryFee ? `<span class="small muted">(شامل توصيل ${money(o.deliveryFee)})</span>` : ''}</div>
-        ${o.trackingUrl ? `<div class="row small" style="gap:6px;flex-wrap:wrap"><span class="mono muted">${esc(o.trackingCode || '')}</span><button class="btn sm" type="button" data-cptrk="${esc((window.safeUrl || ((x) => x))(o.trackingUrl))}">نسخ رابط التتبع</button><a class="btn sm" href="${esc((window.safeUrl || ((x) => x))(o.trackingUrl))}" target="_blank" rel="noopener">تتبع مباشر</a></div>` : ''}
+      const lines = H`${o.lines.map((l) => H`<div class="row small"><span class="grow">${l.name} × ${num(l.qty)}</span><span>${R(money(l.qty * l.price))}</span>${l.short ? H`<span class="pill bad" title="الرصيد الحالي">الرصيد ${num(l.stock)} بس</span>` : ''}</div>`)}`;
+      const un = o.unmatched.length ? H`<div class="warnbox small"><b>كلام لسه محتاج تحديد:</b> ${o.unmatched.map((u) => u.text).join(' · ')}<br>اضغط «تعديل» وحدد الصنف.</div>` : '';
+      const acts = { new: R('<button class="btn sm" data-a="edit">تعديل</button><button class="btn sm" data-a="prep">ابدأ التجهيز</button><button class="btn sm primary" data-a="out">جاهز + مندوب</button>'), preparing: R('<button class="btn sm" data-a="edit">تعديل</button><button class="btn sm primary" data-a="out">جاهز + مندوب</button>'), out: R('<button class="btn sm primary" data-a="done">تم الاستلام ✓</button>') }[o.status] || '';
+      const trk = o.trackingUrl ? (window.safeUrl ? window.safeUrl(o.trackingUrl) : '') : '';
+      return H`<article class="card stack order" data-id="${o.id}" style="gap:6px"><div class="row"><b>#${o.no}</b><span class="pill info">${SRC[o.source] || o.source}</span><span class="spacer"></span><span class="small muted">${ago(o.createdAt)}</span></div>
+        <div><b>${o.customerName || 'عميل'}</b> <span class="muted small" dir="ltr">${o.phone || ''}</span></div>${o.address ? H`<div class="small muted">📍 ${o.address}</div>` : ''}${o.note ? H`<div class="small">📝 ${o.note}</div>` : ''}
+        ${o.lines.length ? lines : R('<div class="small muted">مفيش أصناف</div>')}${un}
+        ${o.status === 'out' ? H`<div class="small">🛵 المندوب: <b>${o.courierName}</b> ${o.courierPhone || ''}</div>` : ''}
+        <div class="row"><b>الإجمالي ${R(money(o.total))}</b>${o.discount ? H`<span class="small pill good">خصم ${R(money(o.discount))}</span>` : ''}${o.deliveryFee ? H`<span class="small muted">(شامل توصيل ${R(money(o.deliveryFee))})</span>` : ''}</div>
+        ${o.trackingUrl ? H`<div class="row small" style="gap:6px;flex-wrap:wrap"><span class="mono muted">${o.trackingCode || ''}</span><button class="btn sm" type="button" data-cptrk="${trk}">نسخ رابط التتبع</button><a class="btn sm" href="${trk}" target="_blank" rel="noopener">تتبع مباشر</a></div>` : ''}
         <div class="row" style="flex-wrap:wrap">${acts}<span class="spacer"></span><button class="btn sm" data-a="cancel">إلغاء</button></div></article>`;
     };
-    const col = ([k, label]) => { const l = orders.filter((o) => o.status === k); return `<section class="kcol" data-stage="${k}"><header><b>${label}</b><span class="pill ${ST[k][1]}">${l.length}</span></header><div class="stack">${l.map(card).join('') || '<p class="muted small" style="margin:6px">مفيش</p>'}</div></section>`; };
-    main.innerHTML = `<div class="page stack"><div class="page-head"><div><h1>الطلبات</h1><p class="muted small" style="margin:0">طلبات العملاء من واتساب والتليفون. المخزون بيتخصم بس لما تدوس «تم الاستلام».</p></div><span class="spacer"></span><button class="btn primary" id="no" type="button">+ طلب تليفون</button></div>
-      ${help('إزاي الطلبات بتشتغل؟', ['العميل يبعت طلبه على واتساب المحل، فيظهر هنا <b>طلب جديد</b> بأصنافه تلقائيًا. راجعه وعدّله لو محتاج.', '<b>جاهز + مندوب</b>: اكتب اسم المندوب، والعميل يوصله واتساب «أوردرك جاهز وجايلك مع فلان وتدفع كذا».', 'المندوب يرجع ويسلّمك الفلوس، اضغط <b>تم الاستلام</b>: وقتها بس يتسجل البيع ويتخصم المخزون وتتحدث الدفاتر.', 'لو الطلب اتلغى في أي مرحلة، المخزون ماتلمسش.'])}
+    const col = ([k, label]) => { const l = orders.filter((o) => o.status === k); return H`<section class="kcol" data-stage="${k}"><header><b>${label}</b><span class="pill ${ST[k][1]}">${l.length}</span></header><div class="stack">${l.length ? l.map(card) : R('<p class="muted small" style="margin:6px">مفيش</p>')}</div></section>`; };
+    setHtml(main, H`<div class="page stack"><div class="page-head"><div><h1>الطلبات</h1><p class="muted small" style="margin:0">طلبات العملاء من واتساب والتليفون. المخزون بيتخصم بس لما تدوس «تم الاستلام».</p></div><span class="spacer"></span><button class="btn primary" id="no" type="button">+ طلب تليفون</button></div>
+      ${R(help('إزاي الطلبات بتشتغل؟', ['العميل يبعت طلبه على واتساب المحل، فيظهر هنا <b>طلب جديد</b> بأصنافه تلقائيًا. راجعه وعدّله لو محتاج.', '<b>جاهز + مندوب</b>: اكتب اسم المندوب، والعميل يوصله واتساب «أوردرك جاهز وجايلك مع فلان وتدفع كذا».', 'المندوب يرجع ويسلّمك الفلوس، اضغط <b>تم الاستلام</b>: وقتها بس يتسجل البيع ويتخصم المخزون وتتحدث الدفاتر.', 'لو الطلب اتلغى في أي مرحلة، المخزون ماتلمسش.']))}
       <div class="grid3" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><span class="lbl2">جديدة</span><span class="val">${summary.new}</span></div><div class="kpi"><span class="lbl2">بيتجهّز</span><span class="val">${summary.preparing}</span></div><div class="kpi"><span class="lbl2">مع المندوب</span><span class="val">${summary.out}</span></div></div>
-      ${mobile ? `<div class="chips">${cols.map(([k, l]) => `<button class="btn sm" type="button" data-tab="${k}" aria-pressed="${tab === k}">${l} (${orders.filter((o) => o.status === k).length})</button>`).join('')}</div>${col(cols.find(([k]) => k === tab))}` : `<div class="kanban" style="grid-template-columns:repeat(3,minmax(0,1fr))">${cols.map(col).join('')}</div>`}
-      ${messages.length ? `<details class="card"><summary><b>رسائل واتساب تانية (${messages.length})</b> <span class="small muted">مش اتعرفت كطلب</span></summary><div class="stack" style="margin-top:8px">${messages.slice(0, 15).map((m) => `<div class="row" data-m="${esc(m.id)}"><div class="grow"><b>${esc(m.name || m.from)}</b> <span class="small muted" dir="ltr">${esc(m.from)}</span><div class="small">${esc(m.text)}</div></div><button class="btn sm" data-a="conv">حوّل لطلب</button></div>`).join('')}</div></details>` : ''}
-      ${recent.length ? `<details class="card"><summary><b>آخر الطلبات المقفولة</b></summary><div class="stack" style="margin-top:8px">${recent.map((o) => `<div class="row small"><b>#${o.no}</b><span class="grow">${esc(o.customerName || o.phone || '')} — ${money(o.total)}</span><span class="pill ${ST[o.status][1]}">${ST[o.status][0]}</span>${o.saleNo ? `<span class="muted">فاتورة ${o.saleNo}</span>` : ''}</div>`).join('')}</div></details>` : ''}</div>`;
+      ${mobile ? H`<div class="chips">${cols.map(([k, l]) => H`<button class="btn sm" type="button" data-tab="${k}" aria-pressed="${tab === k}">${l} (${orders.filter((o) => o.status === k).length})</button>`)}</div>${col(cols.find(([k]) => k === tab))}` : H`<div class="kanban" style="grid-template-columns:repeat(3,minmax(0,1fr))">${cols.map(col)}</div>`}
+      ${messages.length ? H`<details class="card"><summary><b>رسائل واتساب تانية (${messages.length})</b> <span class="small muted">مش اتعرفت كطلب</span></summary><div class="stack" style="margin-top:8px">${messages.slice(0, 15).map((m) => H`<div class="row" data-m="${m.id}"><div class="grow"><b>${m.name || m.from}</b> <span class="small muted" dir="ltr">${m.from}</span><div class="small">${m.text}</div></div><button class="btn sm" data-a="conv">حوّل لطلب</button></div>`)}</div></details>` : ''}
+      ${recent.length ? H`<details class="card"><summary><b>آخر الطلبات المقفولة</b></summary><div class="stack" style="margin-top:8px">${recent.map((o) => H`<div class="row small"><b>#${o.no}</b><span class="grow">${o.customerName || o.phone || ''} — ${R(money(o.total))}</span><span class="pill ${ST[o.status][1]}">${ST[o.status][0]}</span>${o.saleNo ? H`<span class="muted">فاتورة ${o.saleNo}</span>` : ''}</div>`)}</div></details>` : ''}</div>`);
     const reload = () => P.orders(main);
     $('#no', main).onclick = () => newOrder(reload);
     $$('[data-tab]', main).forEach((b) => (b.onclick = () => { tab = b.dataset.tab; reload(); }));
@@ -116,15 +120,23 @@
       <div class="grid2"><label class="field">رسوم التوصيل<input name="f" inputmode="decimal" value="${o.deliveryFee || ''}"></label><label class="field">ملاحظة<input name="o" maxlength="300" value="${esc(o.note)}"></label></div>
       <div class="err" id="ee"></div><div class="row"><button class="btn primary" type="submit">حفظ</button><span class="spacer"></span><button class="btn" type="button" data-close>إلغاء</button></div></form>`, true);
     const draw = () => {
-      $('#its', d).innerHTML = items.map((i, ix) => `<div class="row" data-i="${ix}"><span class="grow">${esc(i.name)}</span><input class="q" style="width:64px" inputmode="decimal" aria-label="الكمية" value="${i.qty}"><input class="pr" style="width:84px" inputmode="decimal" aria-label="السعر" value="${i.price}" ${canPrice() ? '' : 'disabled'}><button class="btn sm" type="button" data-rm aria-label="حذف">✕</button></div>`).join('') || '<p class="muted small">لسه مفيش أصناف.</p>';
-      $('#un', d).innerHTML = unmatched.map((u, ix) => `<div class="warnbox small" data-u="${ix}"><b>«${esc(u.text)}»</b> مش واضح — اختار الصنف:<div class="chips" style="margin-top:4px">${u.candidates.map((c) => `<button class="btn sm" type="button" data-pick="${c.id}">${esc(c.name)}</button>`).join('')}<button class="btn sm" type="button" data-drop>تجاهل</button></div></div>`).join('');
+      setHtml(
+        $('#its', d),
+        items.length
+          ? H`${items.map((i, ix) => H`<div class="row" data-i="${ix}"><span class="grow">${i.name}</span><input class="q" style="width:64px" inputmode="decimal" aria-label="الكمية" value="${i.qty}"><input class="pr" style="width:84px" inputmode="decimal" aria-label="السعر" value="${i.price}" ${R(canPrice() ? '' : 'disabled')}><button class="btn sm" type="button" data-rm aria-label="حذف">✕</button></div>`)}`
+          : R('<p class="muted small">لسه مفيش أصناف.</p>')
+      );
+      setHtml(
+        $('#un', d),
+        H`${unmatched.map((u, ix) => H`<div class="warnbox small" data-u="${ix}"><b>«${u.text}»</b> مش واضح — اختار الصنف:<div class="chips" style="margin-top:4px">${u.candidates.map((c) => H`<button class="btn sm" type="button" data-pick="${c.id}">${c.name}</button>`)}<button class="btn sm" type="button" data-drop>تجاهل</button></div></div>`)}`
+      );
       $$('[data-rm]', d).forEach((b) => (b.onclick = () => { sync(); items.splice(+b.closest('[data-i]').dataset.i, 1); draw(); }));
       $$('[data-pick]', d).forEach((b) => (b.onclick = () => { sync(); const u = unmatched[+b.closest('[data-u]').dataset.u]; const p = all.find((x) => x.id === b.dataset.pick); add(p, u.qty); unmatched.splice(unmatched.indexOf(u), 1); draw(); }));
       $$('[data-drop]', d).forEach((b) => (b.onclick = () => { sync(); unmatched.splice(+b.closest('[data-u]').dataset.u, 1); draw(); }));
     };
     const sync = () => $$('[data-i]', d).forEach((r) => { const i = items[+r.dataset.i]; i.qty = r.querySelector('.q').value; i.price = r.querySelector('.pr').value; });
     const add = (p, qty = 1) => { const ex = items.find((i) => i.productId === p.id); if (ex) ex.qty = (+ex.qty || 0) + (+qty || 1); else items.push({ productId: p.id, name: p.name, qty: +qty || 1, price: p.price }); };
-    $('#ps', d).oninput = (e) => { const q = e.target.value.trim().toLowerCase(); $('#pr', d).innerHTML = q ? all.filter((p) => p.name.toLowerCase().includes(q) || (p.barcode || '').includes(q)).slice(0, 8).map((p) => `<button class="btn sm" type="button" data-add="${p.id}">${esc(p.name)} · ${money(p.price)}</button>`).join('') : ''; $$('[data-add]', d).forEach((b) => (b.onclick = () => { sync(); add(all.find((x) => x.id === b.dataset.add)); $('#ps', d).value = ''; $('#pr', d).innerHTML = ''; draw(); })); };
+    $('#ps', d).oninput = (e) => { const q = e.target.value.trim().toLowerCase(); setHtml($('#pr', d), q ? H`${all.filter((p) => p.name.toLowerCase().includes(q) || (p.barcode || '').includes(q)).slice(0, 8).map((p) => H`<button class="btn sm" type="button" data-add="${p.id}">${p.name} · ${R(money(p.price))}</button>`)}` : ''); $$('[data-add]', d).forEach((b) => (b.onclick = () => { sync(); add(all.find((x) => x.id === b.dataset.add)); $('#ps', d).value = ''; $('#pr', d).textContent = ''; draw(); })); };
     draw();
     $('#of', d).onsubmit = async (e) => {
       e.preventDefault(); sync(); const f = e.target;

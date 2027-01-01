@@ -6,6 +6,9 @@
   'use strict';
   const DK = window.DK;
   const { api, $, $$, esc, num, toast, dialog, confirmDialog } = DK;
+  const H = window.safeHtml;
+  const R = window.rawHtml;
+  const setHtml = window.DK_SAFE.setHtml;
   const P = (window.DKP = window.DKP || {});
   const { sdt } = P.util;
   const errMsg = (e) => (e && e.message) || 'حدث خطأ غير متوقع';
@@ -23,7 +26,7 @@
 
   P.renderEnterpriseOps = async function (container) {
     if (!container) return;
-    container.innerHTML = '<div class="card small muted">جاري تحميل مركز المؤسسات والتكاملات...</div>';
+    setHtml(container, H`<div class="card small muted">جاري تحميل مركز المؤسسات والتكاملات...</div>`);
     let portalRes, apiKeysRes, hooksRes, auditRes, partiesRes;
     try {
       [portalRes, apiKeysRes, hooksRes, auditRes, partiesRes] = await Promise.all([
@@ -34,7 +37,7 @@
         api('/api/books/parties').catch(() => ({ parties: [] })),
       ]);
     } catch (e) {
-      container.innerHTML = `<div class="card"><p class="small err" style="margin:0">${esc(errMsg(e))}</p></div>`;
+      setHtml(container, H`<div class="card"><p class="small err" style="margin:0">${errMsg(e)}</p></div>`);
       return;
     }
 
@@ -46,7 +49,7 @@
     const deliveries = hooksRes.deliveries || [];
     const parties = partiesRes.parties || [];
 
-    container.innerHTML = `<div class="stack" style="max-width:920px;gap:16px">
+    setHtml(container, H`<div class="stack" style="max-width:920px;gap:16px">
       <section class="card stack" style="gap:10px">
         <div class="row wrap" style="justify-content:space-between;align-items:center">
           <div>
@@ -59,9 +62,9 @@
             <button class="btn sm soft" type="button" id="entVerifyBackupBtn">فحص نسخة مشفرة</button>
           </div>
         </div>
-        ${auditRes ? `<div class="notice ${auditRes.ok ? 'good' : 'bad'} small" id="entAuditBox">
+        ${auditRes ? H`<div class="notice ${auditRes.ok ? 'good' : 'bad'} small" id="entAuditBox">
           <b>${auditRes.ok ? '✓ سلسلة التدقيق سليمة' : '⚠ تنبيه: خلل في سلسلة التدقيق'}</b>
-          · تم فحص <b class="num">${num(auditRes.checked || 0)}</b> سجل${auditRes.brokenAt != null ? ` · موضع الكسر: ${esc(auditRes.brokenAt)}` : ''}
+          · تم فحص <b class="num">${num(auditRes.checked || 0)}</b> سجل${auditRes.brokenAt != null ? H` · موضع الكسر: ${auditRes.brokenAt}` : ''}
         </div>` : ''}
       </section>
 
@@ -73,17 +76,17 @@
           </div>
           <button class="btn sm primary" type="button" id="entAddPortalBtn">+ إنشاء رابط بوابة</button>
         </div>
-        ${tokens.length ? `<div class="table-wrap"><table style="min-width:0">
+        ${tokens.length ? H`<div class="table-wrap"><table style="min-width:0">
           <thead><tr><th>العميل / المورد</th><th>التسمية</th><th>البادئة</th><th>آخر استخدام</th><th>الحالة</th><th></th></tr></thead>
-          <tbody>${tokens.map((t) => `<tr>
-            <td><b>${esc(t.partyName || t.partyId)}</b></td>
-            <td class="small">${esc(t.label || '—')}</td>
-            <td class="mono xs">${esc(t.prefix || 'dkp_')}…</td>
-            <td class="small muted">${t.lastUsedAt ? sdt(t.lastUsedAt) : 'لم يُستخدم'}</td>
-            <td class="small">${t.active ? '<span class="status-txt good">فعّال</span>' : '<span class="status-txt bad">ملغى</span>'}</td>
-            <td class="num">${t.active ? `<button class="btn xs danger" type="button" data-del-portal="${esc(t.id)}">إلغاء</button>` : ''}</td>
-          </tr>`).join('')}</tbody>
-        </table></div>` : '<p class="small muted" style="margin:0">لا توجد روابط بوابة بعد.</p>'}
+          <tbody>${tokens.map((t) => H`<tr>
+            <td><b>${t.partyName || t.partyId}</b></td>
+            <td class="small">${t.label || '—'}</td>
+            <td class="mono xs">${t.prefix || 'dkp_'}…</td>
+            <td class="small muted">${t.lastUsedAt ? R(sdt(t.lastUsedAt)) : 'لم يُستخدم'}</td>
+            <td class="small">${t.active ? H`<span class="status-txt good">فعّال</span>` : H`<span class="status-txt bad">ملغى</span>`}</td>
+            <td class="num">${t.active ? H`<button class="btn xs danger" type="button" data-del-portal="${t.id}">إلغاء</button>` : ''}</td>
+          </tr>`)}</tbody>
+        </table></div>` : H`<p class="small muted" style="margin:0">لا توجد روابط بوابة بعد.</p>`}
       </section>
 
       <section class="card stack" style="gap:10px">
@@ -94,16 +97,16 @@
           </div>
           <button class="btn sm primary" type="button" id="entAddKeyBtn">+ إصدار مفتاح API</button>
         </div>
-        ${keys.length ? `<div class="table-wrap"><table style="min-width:0">
+        ${keys.length ? H`<div class="table-wrap"><table style="min-width:0">
           <thead><tr><th>الاسم</th><th>البادئة</th><th>الصلاحيات</th><th>الحالة</th><th></th></tr></thead>
-          <tbody>${keys.map((k) => `<tr>
-            <td><b>${esc(k.name)}</b></td>
-            <td class="mono xs">${esc(k.prefix || 'dk_api_')}…</td>
-            <td class="mono xs muted">${esc((k.scopes || []).join(', '))}</td>
-            <td class="small">${k.active ? '<span class="status-txt good">فعّال</span>' : '<span class="status-txt bad">ملغى</span>'}</td>
-            <td class="num">${k.active ? `<button class="btn xs danger" type="button" data-del-key="${esc(k.id)}">إلغاء</button>` : ''}</td>
-          </tr>`).join('')}</tbody>
-        </table></div>` : '<p class="small muted" style="margin:0">لا توجد مفاتيح API بعد.</p>'}
+          <tbody>${keys.map((k) => H`<tr>
+            <td><b>${k.name}</b></td>
+            <td class="mono xs">${k.prefix || 'dk_api_'}…</td>
+            <td class="mono xs muted">${(k.scopes || []).join(', ')}</td>
+            <td class="small">${k.active ? H`<span class="status-txt good">فعّال</span>` : H`<span class="status-txt bad">ملغى</span>`}</td>
+            <td class="num">${k.active ? H`<button class="btn xs danger" type="button" data-del-key="${k.id}">إلغاء</button>` : ''}</td>
+          </tr>`)}</tbody>
+        </table></div>` : H`<p class="small muted" style="margin:0">لا توجد مفاتيح API بعد.</p>`}
       </section>
 
       <section class="card stack" style="gap:10px">
@@ -114,23 +117,23 @@
           </div>
           <button class="btn sm primary" type="button" id="entAddHookBtn">+ إضافة Webhook</button>
         </div>
-        ${hooks.length ? `<div class="table-wrap"><table style="min-width:0">
+        ${hooks.length ? H`<div class="table-wrap"><table style="min-width:0">
           <thead><tr><th>الرابط</th><th>الأحداث</th><th>الحالة</th><th></th></tr></thead>
-          <tbody>${hooks.map((w) => `<tr>
-            <td class="ltr mono xs" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(w.url)}</td>
-            <td class="mono xs muted">${esc((w.events || []).join(', '))}</td>
-            <td class="small">${w.active ? '<span class="status-txt good">فعّال</span>' : '<span class="status-txt muted">متوقف</span>'}</td>
+          <tbody>${hooks.map((w) => H`<tr>
+            <td class="ltr mono xs" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${w.url}</td>
+            <td class="mono xs muted">${(w.events || []).join(', ')}</td>
+            <td class="small">${w.active ? H`<span class="status-txt good">فعّال</span>` : H`<span class="status-txt muted">متوقف</span>`}</td>
             <td class="num"><div class="row nowrap" style="gap:4px">
-              <button class="btn xs" type="button" data-test-hook="${esc(w.id)}">اختبار</button>
-              <button class="btn xs danger" type="button" data-del-hook="${esc(w.id)}">حذف</button>
+              <button class="btn xs" type="button" data-test-hook="${w.id}">اختبار</button>
+              <button class="btn xs danger" type="button" data-del-hook="${w.id}">حذف</button>
             </div></td>
-          </tr>`).join('')}</tbody>
-        </table></div>` : '<p class="small muted" style="margin:0">لا توجد webhooks مضافة بعد.</p>'}
-        ${deliveries.length ? `<details class="small"><summary style="cursor:pointer">آخر عمليات الإرسال (${num(deliveries.length)})</summary>
-          <div class="stack" style="gap:4px;margin-top:6px">${deliveries.slice(0, 10).map((d) => `<div class="xs muted"><span class="mono">${esc(d.event)}</span> · HTTP ${esc(d.status || 'ERR')} · ${sdt(d.at)}${d.error ? ` · ${esc(d.error)}` : ''}</div>`).join('')}</div>
+          </tr>`)}</tbody>
+        </table></div>` : H`<p class="small muted" style="margin:0">لا توجد webhooks مضافة بعد.</p>`}
+        ${deliveries.length ? H`<details class="small"><summary style="cursor:pointer">آخر عمليات الإرسال (${num(deliveries.length)})</summary>
+          <div class="stack" style="gap:4px;margin-top:6px">${deliveries.slice(0, 10).map((d) => H`<div class="xs muted"><span class="mono">${d.event}</span> · HTTP ${d.status || 'ERR'} · ${R(sdt(d.at))}${d.error ? ` · ${d.error}` : ''}</div>`)}</div>
         </details>` : ''}
       </section>
-    </div>`;
+    </div>`);
 
     $('#entVerifyAuditBtn', container).onclick = async () => {
       try {

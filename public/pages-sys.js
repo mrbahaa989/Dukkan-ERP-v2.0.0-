@@ -3,6 +3,7 @@
   'use strict';
   const DK = window.DK;
   const { api, $, $$, esc, toast, dialog } = DK;
+  const H = window.safeHtml, R = window.rawHtml, setHtml = window.DK_SAFE.setHtml;
   const P = (window.DKP = window.DKP || {});
   const { help, sdt, sdate } = P.util;
   const err = (e) => (e && e.message) || 'حصلت مشكلة';
@@ -15,12 +16,12 @@
     ]);
     const branches = Array.isArray(whRes?.warehouses) ? whRes.warehouses.filter((w) => w && w.active !== false) : (DK.basics?.branches || []);
     const whLabel = (id) => (id ? (branches.find((b) => b.id === id)?.name || id) : 'كل الفروع');
-    main.innerHTML = `<div class="page stack">
-      <div class="page-head"><div><h1>الموظفون والصلاحيات</h1><p class="muted small" style="margin:0">كل موظف له رقم سري خاص بيه، وكل عملية بتتسجل باسمه، وتقدر تقيّده بفرع محدد.</p></div><button class="btn primary" id="nu" type="button">${DK.icon('plus')} موظف جديد</button></div>
-      ${help('إزاي بتشتغل الصلاحيات؟', ['اختار <b>الدور</b> وهو بيحدد الصلاحيات الجاهزة (كاشير، كاشير أول، أمين مخزن، محاسب، مدير)، وتقدر تعدّلها لكل موظف.', 'تقدر تربط الموظف بـ <b>فرع/مخزن محدد</b> بحيث ما يقدرش يبيع أو يجرد أو يشوف فواتير فرع تاني.', 'الموظف بيدخل بـ <b>الرقم السري بتاعه</b> (4 لـ 8 أرقام) من نفس شاشة الدخول.', 'لو موظف سابك، <b>أوقفه</b>: بيخرج فورًا وسجله بيفضل محفوظ.'])}
-      ${users.length ? `<div class="card table-wrap"><table><thead><tr><th>الاسم</th><th>الدور</th><th>الفرع</th><th>الصلاحيات</th><th>الحالة</th><th></th></tr></thead><tbody>${users.map((u) => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.roleLabel)}</td><td class="small">${esc(whLabel(u.warehouseId))}</td><td class="small muted">${u.perms.map((x) => esc(perms[x])).join(' · ') || '—'}</td><td>${u.active ? '<span class="status-txt good">شغال</span>' : '<span class="status-txt muted">موقوف</span>'}</td><td><button class="btn sm" data-e="${u.id}" type="button">تعديل</button></td></tr>`).join('')}</tbody></table></div>`
-        : '<div class="card empty"><b>لسه ماضفتش موظفين</b><p>أضف موظف وادّيله دور، وهو يدخل برقمه السري.</p></div>'}
-      <div class="card small muted">الكاشير القديم (رقم سري واحد من الإعدادات) لسه شغال. لما تضيف موظفين بأرقامهم، امسح الرقم القديم من الإعدادات.</div></div>`;
+    setHtml(main, H`<div class="page stack">
+      <div class="page-head"><div><h1>الموظفون والصلاحيات</h1><p class="muted small" style="margin:0">كل موظف له رقم سري خاص بيه، وكل عملية بتتسجل باسمه، وتقدر تقيّده بفرع محدد.</p></div><button class="btn primary" id="nu" type="button">${R(DK.icon('plus'))} موظف جديد</button></div>
+      ${R(help('إزاي بتشتغل الصلاحيات؟', ['اختار <b>الدور</b> وهو بيحدد الصلاحيات الجاهزة (كاشير، كاشير أول، أمين مخزن، محاسب، مدير)، وتقدر تعدّلها لكل موظف.', 'تقدر تربط الموظف بـ <b>فرع/مخزن محدد</b> بحيث ما يقدرش يبيع أو يجرد أو يشوف فواتير فرع تاني.', 'الموظف بيدخل بـ <b>الرقم السري بتاعه</b> (4 لـ 8 أرقام) من نفس شاشة الدخول.', 'لو موظف سابك، <b>أوقفه</b>: بيخرج فورًا وسجله بيفضل محفوظ.']))}
+      ${users.length ? H`<div class="card table-wrap"><table><thead><tr><th>الاسم</th><th>الدور</th><th>الفرع</th><th>الصلاحيات</th><th>الحالة</th><th></th></tr></thead><tbody>${users.map((u) => H`<tr><td><b>${u.name}</b></td><td>${u.roleLabel}</td><td class="small">${whLabel(u.warehouseId)}</td><td class="small muted">${u.perms.map((x) => perms[x]).join(' · ') || '—'}</td><td>${R(u.active ? '<span class="status-txt good">شغال</span>' : '<span class="status-txt muted">موقوف</span>')}</td><td><button class="btn sm" data-e="${u.id}" type="button">تعديل</button></td></tr>`)}</tbody></table></div>`
+        : H`<div class="card empty"><b>لسه ماضفتش موظفين</b><p>أضف موظف وادّيله دور، وهو يدخل برقمه السري.</p></div>`}
+      <div class="card small muted">الكاشير القديم (رقم سري واحد من الإعدادات) لسه شغال. لما تضيف موظفين بأرقامهم، امسح الرقم القديم من الإعدادات.</div></div>`);
     const form = (u) => {
       const role0 = u?.role || 'cashier';
       const d = dialog(`<form id="uf" class="stack"><h2 style="margin:0">${u ? 'تعديل ' + esc(u.name) : 'موظف جديد'}</h2>
@@ -56,11 +57,11 @@
     const qs = new URLSearchParams({ dim: ps.dim, from: ps.from, to: ps.to });
     const r = await api('/api/reports/breakdown?' + qs);
     const m = (n) => P.util.money(n);
-    main.innerHTML = `<div class="page stack"><div class="page-head"><div><h1>تقارير الأرباح</h1><p class="muted small" style="margin:0">المبيعات بدون الضريبة، والربح = المبيعات − تكلفة البضاعة. المرتجعات مش محسوبة.</p></div><a class="btn" href="/api/reports/breakdown?${qs}&format=csv">${DK.icon('receipt')} تصدير Excel</a></div>
-      <div class="card row" style="flex-wrap:wrap;gap:10px"><div class="chips">${DIMS.map(([k, l]) => `<button class="btn sm" type="button" data-d="${k}" aria-pressed="${ps.dim === k}">${l}</button>`).join('')}</div><span class="spacer"></span>
+    setHtml(main, H`<div class="page stack"><div class="page-head"><div><h1>تقارير الأرباح</h1><p class="muted small" style="margin:0">المبيعات بدون الضريبة، والربح = المبيعات − تكلفة البضاعة. المرتجعات مش محسوبة.</p></div><a class="btn" href="/api/reports/breakdown?${qs}&format=csv">${R(DK.icon('receipt'))} تصدير Excel</a></div>
+      <div class="card row" style="flex-wrap:wrap;gap:10px"><div class="chips">${DIMS.map(([k, l]) => H`<button class="btn sm" type="button" data-d="${k}" aria-pressed="${ps.dim === k}">${l}</button>`)}</div><span class="spacer"></span>
         <label class="row small">من <input type="date" id="pf" value="${ps.from}"></label><label class="row small">إلى <input type="date" id="pt" value="${ps.to}"></label></div>
-      <div class="grid3"><div class="kpi"><span class="lbl2">المبيعات</span><b class="val">${m(r.totals.revenue)}</b><span class="small muted">${r.totals.invoices} فاتورة</span></div><div class="kpi"><span class="lbl2">التكلفة</span><b class="val">${m(r.totals.cost)}</b></div><div class="kpi ${r.totals.profit >= 0 ? 'good' : 'bad'}"><span class="lbl2">صافي الربح</span><b class="val">${m(r.totals.profit)}</b></div></div>
-      ${r.rows.length ? `<div class="card table-wrap"><table><thead><tr><th>${DIMS.find((x) => x[0] === ps.dim)[1]}</th><th>فواتير</th><th>الكمية</th><th>المبيعات</th><th>التكلفة</th><th>الربح</th><th>هامش</th></tr></thead><tbody>${r.rows.map((x) => `<tr><td><b>${esc(x.label)}</b></td><td class="num">${x.invoices}</td><td class="num">${DK.num(x.qty)}</td><td class="num">${DK.num(x.revenue)}</td><td class="num">${DK.num(x.cost)}</td><td class="num"><b style="color:var(--${x.profit >= 0 ? 'good' : 'bad'})">${DK.num(x.profit)}</b></td><td class="num">${x.margin}%</td></tr>`).join('')}</tbody></table></div>` : '<div class="card empty"><b>مفيش مبيعات في الفترة دي</b></div>'}</div>`;
+      <div class="grid3"><div class="kpi"><span class="lbl2">المبيعات</span><b class="val">${R(m(r.totals.revenue))}</b><span class="small muted">${r.totals.invoices} فاتورة</span></div><div class="kpi"><span class="lbl2">التكلفة</span><b class="val">${R(m(r.totals.cost))}</b></div><div class="kpi ${r.totals.profit >= 0 ? 'good' : 'bad'}"><span class="lbl2">صافي الربح</span><b class="val">${R(m(r.totals.profit))}</b></div></div>
+      ${r.rows.length ? H`<div class="card table-wrap"><table><thead><tr><th>${DIMS.find((x) => x[0] === ps.dim)[1]}</th><th>فواتير</th><th>الكمية</th><th>المبيعات</th><th>التكلفة</th><th>الربح</th><th>هامش</th></tr></thead><tbody>${r.rows.map((x) => H`<tr><td><b>${x.label}</b></td><td class="num">${x.invoices}</td><td class="num">${DK.num(x.qty)}</td><td class="num">${DK.num(x.revenue)}</td><td class="num">${DK.num(x.cost)}</td><td class="num"><b style="color:var(--${x.profit >= 0 ? 'good' : 'bad'})">${DK.num(x.profit)}</b></td><td class="num">${x.margin}%</td></tr>`)}</tbody></table></div>` : H`<div class="card empty"><b>مفيش مبيعات في الفترة دي</b></div>`}</div>`);
     $$('[data-d]', main).forEach((b) => (b.onclick = () => { ps.dim = b.dataset.d; P.profit(main); }));
     $('#pf', main).onchange = (e) => { ps.from = e.target.value; P.profit(main); };
     $('#pt', main).onchange = (e) => { ps.to = e.target.value; P.profit(main); };
@@ -95,20 +96,20 @@
         <a href="/refund" target="_blank" rel="noopener">سياسة الاسترداد</a>
       </div>
     </div>` : '';
-    main.innerHTML = `<div class="page stack"><div class="page-head"><div><h1>النسخ الاحتياطي والترخيص</h1></div><div class="row wrap" style="gap:8px"><a class="btn soft sm" href="#owner">لوحة المالك</a><a class="btn sm" href="/handover-kit" target="_blank" rel="noopener">العقد والتسليم</a><a class="btn sm" href="/guide" target="_blank" rel="noopener">دليل التثبيت</a></div></div>
-      ${healthHtml}
-      <div class="card stack"><h2 style="margin:0">الترخيص</h2><div>${licHtml}</div>
+    setHtml(main, H`<div class="page stack"><div class="page-head"><div><h1>النسخ الاحتياطي والترخيص</h1></div><div class="row wrap" style="gap:8px"><a class="btn soft sm" href="#owner">لوحة المالك</a><a class="btn sm" href="/handover-kit" target="_blank" rel="noopener">العقد والتسليم</a><a class="btn sm" href="/guide" target="_blank" rel="noopener">دليل التثبيت</a></div></div>
+      ${R(healthHtml)}
+      <div class="card stack"><h2 style="margin:0">الترخيص</h2><div>${R(licHtml)}</div>
         <form id="lf" class="row" style="flex-wrap:wrap"><input name="key" placeholder="الصق كود التفعيل هنا" required style="flex:1;min-width:220px" class="ltr" autocomplete="off"><button class="btn primary" type="submit">تفعيل</button></form><div class="err" id="le"></div></div>
       <div class="card stack"><h2 style="margin:0">الفاتورة الإلكترونية (مصلحة الضرائب)</h2>
         <div class="notice small">يمكنك تصدير مسودة الفواتير شهريًا أو تفعيل طابور الربط المباشر مع مصلحة الضرائب (ETA) من صفحة <b>إعداد الربط المباشر ETA</b> بمجرد إضافة بيانات البيئة وشهادة التوقيع الإلكتروني.</div>
-        <form id="ef" class="grid2"><label class="field">رقم التسجيل الضريبي<input name="taxId" class="ltr" value="${esc(S.taxId || '')}"></label><label class="field">كود النشاط (taxpayerActivityCode)<input name="etaActivityCode" class="ltr" value="${esc(S.etaActivityCode || '')}"></label>
-          <label class="field">المحافظة<input name="etaGovernate" value="${esc(S.etaGovernate || '')}"></label><label class="field">المدينة / المنطقة<input name="etaCity" value="${esc(S.etaCity || '')}"></label>
-          <label class="field">رقم المبنى<input name="etaBuilding" value="${esc(S.etaBuilding || '')}"></label><label class="field">كود الفرع<input name="etaBranchId" class="ltr" value="${esc(S.etaBranchId || '0')}"></label>
-          <label class="field">السيريال الرقمي لجهاز الكاشير (POS Serial)<input name="etaDeviceSerial" class="ltr" placeholder="DUKKAN-POS-01" value="${esc(S.etaDeviceSerial || '')}"></label>
+        <form id="ef" class="grid2"><label class="field">رقم التسجيل الضريبي<input name="taxId" class="ltr" value="${S.taxId || ''}"></label><label class="field">كود النشاط (taxpayerActivityCode)<input name="etaActivityCode" class="ltr" value="${S.etaActivityCode || ''}"></label>
+          <label class="field">المحافظة<input name="etaGovernate" value="${S.etaGovernate || ''}"></label><label class="field">المدينة / المنطقة<input name="etaCity" value="${S.etaCity || ''}"></label>
+          <label class="field">رقم المبنى<input name="etaBuilding" value="${S.etaBuilding || ''}"></label><label class="field">كود الفرع<input name="etaBranchId" class="ltr" value="${S.etaBranchId || '0'}"></label>
+          <label class="field">السيريال الرقمي لجهاز الكاشير (POS Serial)<input name="etaDeviceSerial" class="ltr" placeholder="DUKKAN-POS-01" value="${S.etaDeviceSerial || ''}"></label>
           <div class="row" style="grid-column:1/-1"><button class="btn primary" type="submit">حفظ البيانات</button><a class="btn" href="/api/eta/export">تنزيل فواتير الشهر (JSON)</a><a class="btn" href="#eta">إعداد الربط المباشر ETA</a></div></form></div>
       <div class="card stack"><h2 style="margin:0">الطباعة</h2><p class="muted small" style="margin:0">مقاس ورق الطابعة الحرارية على الجهاز ده (الإعداد ده خاص بالجهاز).</p>
         <div class="modes" id="paper"><label class="chip-check"><input type="radio" name="pp" value="80"><span>80 مم (عادي)</span></label><label class="chip-check"><input type="radio" name="pp" value="58"><span>58 مم (صغير)</span></label></div>
-        ${window.DKDesktop?.isDesktop ? `<div class="stack" style="border-top:1px solid var(--line);padding-top:10px;gap:8px">
+        ${window.DKDesktop?.isDesktop ? H`<div class="stack" style="border-top:1px solid var(--line);padding-top:10px;gap:8px">
           <label class="field">الطابعة الحرارية الافتراضية للطباعة الصامتة (تطبيق سطح المكتب)
             <div class="row wrap" style="gap:6px">
               <select id="dk-printer-sel" style="flex:1;min-width:200px"><option value="">الطابعة الافتراضية في Windows</option></select>
@@ -131,11 +132,11 @@
           <div class="row wrap small" id="dk-lan-info" style="gap:8px;align-items:center"></div>
           <div class="small muted" id="dk-update-status" role="status" aria-live="polite"></div>
         </div>` : ''}
-        <div class="row"><button class="btn" id="tp" type="button">${DK.icon('print')} جرّب طباعة فاتورة تجريبية</button></div></div>
+        <div class="row"><button class="btn" id="tp" type="button">${R(DK.icon('print'))} جرّب طباعة فاتورة تجريبية</button></div></div>
       <div class="card stack"><h2 style="margin:0">نسخة احتياطية</h2>
-        ${help('ليه ده مهم؟', ['بياناتك كلها في ملف واحد على الجهاز ده. لو الجهاز اتكسر أو اتمسح، النسخة هي اللي تنقذك.', 'دكان بياخد نسخة تلقائية كل يوم (آخر 14 يوم)، بس <b>نزّل نسخة على موبايل تاني أو درايف</b> بشكل دوري.', 'الاسترجاع بيرجّع كل حاجة زي وقت النسخة، وبياخد نسخة من الوضع الحالي قبلها.'])}
-        <div class="row" style="flex-wrap:wrap"><a class="btn primary" href="/api/backup" download>${DK.icon('receipt')} تنزيل نسخة كاملة</a><button class="btn" id="bn" type="button">أخد نسخة دلوقتي على الجهاز</button><label class="btn" style="cursor:pointer">استرجاع من ملف<input type="file" id="rf" accept=".json,application/json" hidden></label></div>
-        ${backups.length ? `<div class="table-wrap"><table><thead><tr><th>النسخة</th><th>الوقت</th><th>الحجم</th><th></th></tr></thead><tbody>${backups.slice(0, 15).map((b) => `<tr><td class="small ltr">${esc(b.file)}</td><td>${sdt(b.at)}</td><td>${Math.round(b.size / 1024)} ك.ب</td><td><button class="btn sm" data-r="${esc(b.file)}" type="button">استرجاع</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small">مفيش نسخ على الجهاز لسه.</p>'}</div></div>`;
+        ${R(help('ليه ده مهم؟', ['بياناتك كلها في ملف واحد على الجهاز ده. لو الجهاز اتكسر أو اتمسح، النسخة هي اللي تنقذك.', 'دكان بياخد نسخة تلقائية كل يوم (آخر 14 يوم)، بس <b>نزّل نسخة على موبايل تاني أو درايف</b> بشكل دوري.', 'الاسترجاع بيرجّع كل حاجة زي وقت النسخة، وبياخد نسخة من الوضع الحالي قبلها.']))}
+        <div class="row" style="flex-wrap:wrap"><a class="btn primary" href="/api/backup" download>${R(DK.icon('receipt'))} تنزيل نسخة كاملة</a><button class="btn" id="bn" type="button">أخد نسخة دلوقتي على الجهاز</button><label class="btn" style="cursor:pointer">استرجاع من ملف<input type="file" id="rf" accept=".json,application/json" hidden></label></div>
+        ${backups.length ? H`<div class="table-wrap"><table><thead><tr><th>النسخة</th><th>الوقت</th><th>الحجم</th><th></th></tr></thead><tbody>${backups.slice(0, 15).map((b) => H`<tr><td class="small ltr">${b.file}</td><td>${R(sdt(b.at))}</td><td>${Math.round(b.size / 1024)} ك.ب</td><td><button class="btn sm" data-r="${b.file}" type="button">استرجاع</button></td></tr>`)}</tbody></table></div>` : H`<p class="muted small">مفيش نسخ على الجهاز لسه.</p>`}</div></div>`);
     let paper = '80'; try { paper = localStorage.getItem('dk_paper') || '80'; } catch { /* localStorage optional */ }
     $$('#paper input', main).forEach((r) => { r.checked = r.value === paper; r.onchange = () => { try { localStorage.setItem('dk_paper', r.value); } catch { /* localStorage optional */ } toast('اتحفظ ✓'); }; });
     if (window.DKDesktop?.isDesktop) {
@@ -146,7 +147,7 @@
         try { saved = localStorage.getItem('dk_thermal_printer') || ''; } catch { /* localStorage optional */ }
         try {
           const list = await window.DKDesktop.getPrinters();
-          sel.innerHTML = `<option value="">الطابعة الافتراضية في Windows</option>` + (list || []).map((p) => `<option value="${esc(p.name)}" ${p.name === saved ? 'selected' : ''}>${esc(p.displayName || p.name)}${p.isDefault ? ' (الافتراضية)' : ''}</option>`).join('');
+          setHtml(sel, H`<option value="">الطابعة الافتراضية في Windows</option>${(list || []).map((p) => H`<option value="${p.name}" ${R(p.name === saved ? 'selected' : '')}>${p.displayName || p.name}${p.isDefault ? ' (الافتراضية)' : ''}</option>`)}`);
           if (saved && !(list || []).some((p) => p.name === saved)) sel.value = '';
         } catch { /* ignore */ }
       };
@@ -172,16 +173,16 @@
         if (!lanInfo) return;
         const primary = cfg?.urls?.[0]?.url || '';
         if (cfg?.lanEnabled && primary) {
-          lanInfo.innerHTML = `<span class="muted">رابط الأجهزة الأخرى:</span><code class="ltr mono">${esc(primary)}</code><button class="btn xs" type="button" id="dk-lan-copy">نسخ</button>`;
+          setHtml(lanInfo, H`<span class="muted">رابط الأجهزة الأخرى:</span><code class="ltr mono">${primary}</code><button class="btn xs" type="button" id="dk-lan-copy">نسخ</button>`);
           const cp = $('#dk-lan-copy', main);
           if (cp) cp.onclick = () => {
             const run = window.DKCopyText ? window.DKCopyText(primary) : Promise.resolve(false);
             run.then((ok) => toast(ok ? 'تم نسخ رابط الشبكة ✓' : 'تعذر النسخ التلقائي، انسخ الرابط يدويًا'));
           };
         } else if (cfg?.lanEnabled) {
-          lanInfo.innerHTML = '<span class="muted">الشبكة مفعّلة، وصّل الجهاز بالواي فاي أو الكابل ليظهر الرابط.</span>';
+          setHtml(lanInfo, H`<span class="muted">الشبكة مفعّلة، وصّل الجهاز بالواي فاي أو الكابل ليظهر الرابط.</span>`);
         } else {
-          lanInfo.innerHTML = '<span class="muted">النظام يعمل على هذا الجهاز فقط حاليًا.</span>';
+          setHtml(lanInfo, H`<span class="muted">النظام يعمل على هذا الجهاز فقط حاليًا.</span>`);
         }
       };
       if (lanToggle && window.DKDesktop.getLanConfig) {

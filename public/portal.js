@@ -3,7 +3,9 @@
   'use strict';
 
   const $ = (s, r = document) => r.querySelector(s);
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const H = window.safeHtml;
+  const R = window.rawHtml;
+  const setHtml = window.DK_SAFE.setHtml;
   const num = (v) => Number(v || 0).toLocaleString('en-US');
   const money = (v, cur = 'ج.م') => `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`;
   const fmtDate = (iso) => {
@@ -50,17 +52,17 @@
   function renderTokenPrompt(msg = '') {
     const root = $('#portalRoot');
     $('#portalRefreshBtn').hidden = true;
-    root.innerHTML = `<section class="card stack" style="max-width:460px;margin:48px auto;gap:14px">
+    setHtml(root, H`<section class="card stack" style="max-width:460px;margin:48px auto;gap:14px">
       <h1 style="margin:0;font-size:20px">الدخول إلى بوابة الحساب</h1>
       <p class="small muted" style="margin:0">أدخل رمز الدخول الخاص بك الذي استلمته من المتجر لعرض رصيدك وفواتيرك.</p>
-      ${msg ? `<div class="notice bad small">${esc(msg)}</div>` : ''}
+      ${msg ? H`<div class="notice bad small">${msg}</div>` : ''}
       <form id="portalLoginForm" class="stack" style="gap:10px">
         <label class="field">رمز الدخول
-          <input id="portalTokenInput" type="text" class="ltr mono" required placeholder="dkp_..." value="${esc(activeToken)}">
+          <input id="portalTokenInput" type="text" class="ltr mono" required placeholder="dkp_..." value="${activeToken}">
         </label>
         <button class="btn primary" type="submit">فتح كشف الحساب</button>
       </form>
-    </section>`;
+    </section>`);
     $('#portalLoginForm').onsubmit = (e) => {
       e.preventDefault();
       activeToken = $('#portalTokenInput').value.trim();
@@ -73,7 +75,7 @@
   async function loadPortal() {
     if (!activeToken) return renderTokenPrompt();
     const root = $('#portalRoot');
-    root.innerHTML = '<div class="card empty">جاري تحميل كشف الحساب...</div>';
+    setHtml(root, R('<div class="card empty">جاري تحميل كشف الحساب...</div>'));
     let data;
     try {
       data = await portalApi('/api/portal/summary');
@@ -90,12 +92,12 @@
     const roleLabel = p.type === 'supplier' ? 'مورد' : 'عميل';
     const bal = Number(p.balance || 0);
 
-    root.innerHTML = `<div class="stack" style="max-width:960px;margin:0 auto;gap:16px">
+    setHtml(root, H`<div class="stack" style="max-width:960px;margin:0 auto;gap:16px">
       <section class="card row wrap" style="justify-content:space-between;align-items:center;gap:12px">
         <div>
-          <span class="small muted">${roleLabel} · ${esc(data.label || p.name || '')}</span>
-          <h1 style="margin:2px 0 0;font-size:22px">${esc(p.name || '—')}</h1>
-          ${p.phone ? `<div class="small muted ltr" style="text-align:right">${esc(p.phone)}</div>` : ''}
+          <span class="small muted">${roleLabel} · ${data.label || p.name || ''}</span>
+          <h1 style="margin:2px 0 0;font-size:22px">${p.name || '—'}</h1>
+          ${p.phone ? H`<div class="small muted ltr" style="text-align:right">${p.phone}</div>` : ''}
         </div>
         <div class="kpi ${bal > 0 ? 'warn' : 'good'}" style="min-width:200px">
           <span class="lbl2">الرصيد الحالي</span>
@@ -107,16 +109,16 @@
       <div class="grid2" style="gap:16px;align-items:start">
         <section class="card stack" style="gap:10px">
           <h2 style="margin:0;font-size:16px">آخر الفواتير (${num(invoices.length)})</h2>
-          ${invoices.length ? `<div class="table-wrap"><table style="min-width:0">
+          ${invoices.length ? H`<div class="table-wrap"><table style="min-width:0">
             <thead><tr><th>#</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead>
-            <tbody>${invoices.map((inv) => `<tr>
-              <td class="mono"><b>#${esc(inv.no)}</b></td>
-              <td class="small muted">${esc(fmtDate(inv.at))}</td>
+            <tbody>${invoices.map((inv) => H`<tr>
+              <td class="mono"><b>#${inv.no}</b></td>
+              <td class="small muted">${fmtDate(inv.at)}</td>
               <td class="num"><b>${money(inv.total, cur)}</b></td>
-              <td class="small">${inv.refunded ? '<span class="status-txt bad">مرتجع</span>' : '<span class="status-txt good">سارية</span>'}</td>
-              <td class="num">${inv.receiptUrl && /^(https?:\/\/|\/)/i.test(String(inv.receiptUrl).trim()) ? `<a class="btn xs" href="${esc(inv.receiptUrl)}" target="_blank" rel="noopener">الإيصال</a>` : ''}</td>
-            </tr>`).join('')}</tbody>
-          </table></div>` : '<p class="small muted" style="margin:0">لا توجد فواتير مسجلة لهذا الحساب بعد.</p>'}
+              <td class="small">${inv.refunded ? R('<span class="status-txt bad">مرتجع</span>') : R('<span class="status-txt good">سارية</span>')}</td>
+              <td class="num">${inv.receiptUrl && /^(https?:\/\/|\/)/i.test(String(inv.receiptUrl).trim()) ? H`<a class="btn xs" href="${inv.receiptUrl}" target="_blank" rel="noopener">الإيصال</a>` : ''}</td>
+            </tr>`)}</tbody>
+          </table></div>` : R('<p class="small muted" style="margin:0">لا توجد فواتير مسجلة لهذا الحساب بعد.</p>')}
         </section>
 
         <section class="card stack" style="gap:12px">
@@ -137,18 +139,18 @@
             </label>
             <button class="btn primary sm" type="submit">إرسال للإدارة</button>
           </form>
-          ${requests.length ? `<div class="stack" style="gap:6px;border-top:1px solid var(--line);padding-top:10px">
+          ${requests.length ? H`<div class="stack" style="gap:6px;border-top:1px solid var(--line);padding-top:10px">
             <b class="small">طلباتك السابقة (${num(requests.length)})</b>
-            ${requests.slice(0, 8).map((r) => `<div class="small" style="border-bottom:1px solid var(--line);padding-bottom:6px">
+            ${requests.slice(0, 8).map((r) => H`<div class="small" style="border-bottom:1px solid var(--line);padding-bottom:6px">
               <b>${r.kind === 'payment_notice' ? 'إشعار سداد' : r.kind === 'quote' ? 'طلب عرض سعر' : 'استفسار'}</b>
-              ${r.amount ? ` · <span class="num">${money(r.amount, cur)}</span>` : ''}
-              <span class="muted"> · ${esc(fmtDate(r.at))}</span>
-              <div class="muted">${esc(r.message)}</div>
-            </div>`).join('')}
+              ${r.amount ? H` · <span class="num">${money(r.amount, cur)}</span>` : ''}
+              <span class="muted"> · ${fmtDate(r.at)}</span>
+              <div class="muted">${r.message}</div>
+            </div>`)}
           </div>` : ''}
         </section>
       </div>
-    </div>`;
+    </div>`);
 
     $('#portalReqForm').onsubmit = async (e) => {
       e.preventDefault();
