@@ -1,6 +1,8 @@
 (() => {
   const $ = (s) => document.querySelector(s);
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const H = window.safeHtml;
+  const R = window.rawHtml;
+  const setHtml = window.DK_SAFE.setHtml;
   const i18n = window.DK_I18N;
   const t = (k, fb) => (i18n ? i18n.t(k, fb) : (fb || k));
   const isEn = () => i18n?.getLang() === 'en';
@@ -135,18 +137,20 @@
     $('#qvPrice').textContent = `${fmt(p.price)} ${cur()}`;
     $('#qvQty').textContent = '1';
     const meta = [];
-    if (p.sku) meta.push(`<span>SKU: <strong class="mono">${esc(p.sku)}</strong></span>`);
-    if (p.unit) meta.push(`<span>${isEn() ? 'Unit' : 'الوحدة'}: <strong>${esc(p.unit)}</strong></span>`);
-    if (p.stock !== undefined) meta.push(`<span class="num">${esc(t('storeInStock'))}: <strong>${fmt(p.stock)}</strong></span>`);
-    $('#qvMeta').innerHTML = meta.join('');
+    if (p.sku) meta.push(H`<span>SKU: <strong class="mono">${p.sku}</strong></span>`);
+    if (p.unit) meta.push(H`<span>${isEn() ? 'Unit' : 'الوحدة'}: <strong>${p.unit}</strong></span>`);
+    if (p.stock !== undefined) meta.push(H`<span class="num">${t('storeInStock')}: <strong>${fmt(p.stock)}</strong></span>`);
+    setHtml($('#qvMeta'), H`${meta}`);
     const bagSvg = '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
     const safeImgUrl = p.imageUrl && window.safeUrl ? window.safeUrl(p.imageUrl) : p.imageUrl;
-    $('#qvPhoto').innerHTML =
+    setHtml(
+      $('#qvPhoto'),
       safeImgUrl && safeImgUrl !== '#'
-        ? window.safeHtml`<img src="${safeImgUrl}" alt="${p.name}" referrerpolicy="no-referrer">`.toString()
-        : bagSvg;
+        ? H`<img src="${safeImgUrl}" alt="${p.name}" referrerpolicy="no-referrer">`
+        : R(bagSvg)
+    );
     const img = $('#qvPhoto img');
-    if (img) img.addEventListener('error', () => { $('#qvPhoto').innerHTML = bagSvg; });
+    if (img) img.addEventListener('error', () => { setHtml($('#qvPhoto'), R(bagSvg)); });
     const waUrl = waHref(isEn() ? `Hello, I want to ask about: ${p.name} (${fmt(p.price)} ${cur()})` : `مرحبًا، أريد الاستفسار عن المنتج: ${p.name}\nالسعر: ${fmt(p.price)} ${cur()}\nالكود: ${p.sku || '-'}`);
     const waBtn = $('#qvWaLink');
     if (waUrl) { waBtn.href = waUrl; waBtn.style.display = 'inline-flex'; } else { waBtn.style.display = 'none'; }
@@ -232,38 +236,37 @@
 
     const grid = $('#grid');
     const bagSmall = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
-    grid.innerHTML = ps
-      .map((p) => {
+    setHtml(
+      grid,
+      H`${ps.map((p) => {
         const waUrl = waHref(isEn() ? `Hello, I want to ask about: ${p.name} (${fmt(p.price)} ${cur()})` : `مرحبًا، أريد الاستفسار عن المنتج: ${p.name}\nالسعر: ${fmt(p.price)} ${cur()}\nالكود: ${p.sku || '-'}`);
         const imgSrc = p.imageUrl && window.safeUrl ? window.safeUrl(p.imageUrl) : p.imageUrl;
         const photo =
           imgSrc && imgSrc !== '#'
-            ? window.safeHtml`<img src="${imgSrc}" alt="${p.name}" loading="lazy" referrerpolicy="no-referrer" data-fallback-img="1">`
-            : window.rawHtml(bagSmall);
+            ? H`<img src="${imgSrc}" alt="${p.name}" loading="lazy" referrerpolicy="no-referrer" data-fallback-img="1">`
+            : R(bagSmall);
         const waSafe = waUrl && window.safeUrl ? window.safeUrl(waUrl) : waUrl;
-        return window.safeHtml`<article class="prod-card">
+        return H`<article class="prod-card">
           <div class="prod-photo" data-qv-prod="${p.id}">${photo}</div>
           <div class="prod-body">
             <div class="prod-cat">${p.category || ''}</div>
             <div class="prod-name" data-qv-prod="${p.id}">${p.name}</div>
-            ${p.description ? window.safeHtml`<div class="prod-desc">${p.description}</div>` : ''}
-            <div class="prod-price num">${fmt(p.price)} ${cur()}${p.originalPrice ? window.safeHtml` <s style="font-size:12px;color:var(--muted);font-weight:500">${fmt(p.originalPrice)}</s> <span class="status-badge ok">${t('storeClearance')} -${fmt(p.clearancePercent)}%</span>` : ''}</div>
-            ${p.stock !== undefined ? window.safeHtml`<div class="prod-stock num">${t('storeInStock')}: ${fmt(p.stock)} ${p.unit || ''}</div>` : ''}
+            ${p.description ? H`<div class="prod-desc">${p.description}</div>` : ''}
+            <div class="prod-price num">${fmt(p.price)} ${cur()}${p.originalPrice ? H` <s style="font-size:12px;color:var(--muted);font-weight:500">${fmt(p.originalPrice)}</s> <span class="status-badge ok">${t('storeClearance')} -${fmt(p.clearancePercent)}%</span>` : ''}</div>
+            ${p.stock !== undefined ? H`<div class="prod-stock num">${t('storeInStock')}: ${fmt(p.stock)} ${p.unit || ''}</div>` : ''}
             <div class="prod-actions">
               <button class="btn btn-primary btn-sm" type="button" data-add-prod="${p.id}">${t('storeAddToCart')}</button>
-              ${waSafe && waSafe !== '#' ? window.safeHtml`<a class="btn btn-soft btn-sm" href="${waSafe}" target="_blank" rel="noopener noreferrer">${t('storeWhatsapp')}</a>` : ''}
+              ${waSafe && waSafe !== '#' ? H`<a class="btn btn-soft btn-sm" href="${waSafe}" target="_blank" rel="noopener noreferrer">${t('storeWhatsapp')}</a>` : ''}
             </div>
           </div>
-        </article>`.toString();
-      })
-      .join('');
+        </article>`;
+      })}`
+    );
 
     grid.querySelectorAll('img[data-fallback-img]').forEach((img) => {
       img.addEventListener('error', () => {
         const parent = img.parentElement;
-        if (parent) {
-          parent.innerHTML = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
-        }
+        if (parent) setHtml(parent, R(bagSmall));
       });
     });
 
@@ -431,17 +434,17 @@
       );
     }
 
-    const rows = [`<div class="sum-row"><span>${esc(t('storeSubtotal'))}</span><span class="num">${fmt(sum.subtotal)} ${esc(cur())}</span></div>`];
+    const rows = [H`<div class="sum-row"><span>${t('storeSubtotal')}</span><span class="num">${fmt(sum.subtotal)} ${cur()}</span></div>`];
     if (sum.discount > 0 && state.coupon) {
-      rows.push(`<div class="sum-row" style="color:var(--a-dark)"><span>${esc(t('storeDiscount'))} (${esc(state.coupon.code)})</span><span class="num">−${fmt(sum.discount)} ${esc(cur())}</span></div>`);
+      rows.push(H`<div class="sum-row" style="color:var(--a-dark)"><span>${t('storeDiscount')} (${state.coupon.code})</span><span class="num">−${fmt(sum.discount)} ${cur()}</span></div>`);
     }
     if (sum.deliveryFee > 0) {
-      rows.push(`<div class="sum-row"><span>${esc(t('storeDelivery'))}${sum.zoneName ? ` (${esc(sum.zoneName)})` : ''}</span><span class="num">${fmt(sum.deliveryFee)} ${esc(cur())}</span></div>`);
+      rows.push(H`<div class="sum-row"><span>${t('storeDelivery')}${sum.zoneName ? ` (${sum.zoneName})` : ''}</span><span class="num">${fmt(sum.deliveryFee)} ${cur()}</span></div>`);
     } else if (sum.zoneName && state.cart.length) {
-      rows.push(`<div class="sum-row" style="color:var(--a-dark)"><span>${esc(t('storeDelivery'))} (${esc(sum.zoneName)})</span><span>${esc(t('storeDeliveryFree'))}</span></div>`);
+      rows.push(H`<div class="sum-row" style="color:var(--a-dark)"><span>${t('storeDelivery')} (${sum.zoneName})</span><span>${t('storeDeliveryFree')}</span></div>`);
     }
-    rows.push(`<div class="sum-row total"><span>${esc(t('storeTotal'))}</span><span class="num">${fmt(sum.total)} ${esc(cur())}</span></div>`);
-    $('#sumRows').innerHTML = rows.join('');
+    rows.push(H`<div class="sum-row total"><span>${t('storeTotal')}</span><span class="num">${fmt(sum.total)} ${cur()}</span></div>`);
+    setHtml($('#sumRows'), H`${rows}`);
 
     const waLink = $('#waOrderLink');
     const href = state.cart.length ? waHref(cartMessageText()) : '';
@@ -462,312 +465,26 @@
     $('#cartBackdrop').setAttribute('aria-hidden', 'true');
   }
 
-  // ---------- Customer Account Modal ----------
-  async function loadAccountMe() {
-    try {
-      const res = await fetch('/api/public/account/session');
-      if (!res.ok) { state.account = null; applyAccountDefaults(); return; }
-      const d = await res.json().catch(() => ({}));
-      state.account = d.ok && d.authenticated ? d.account : null;
-      applyAccountDefaults();
-    } catch {
-      state.account = null;
-      applyAccountDefaults();
-    }
-  }
-
-  function openAccountModal() {
-    $('#accountModal').classList.add('open');
-    renderAccountModal();
-  }
-
-  function closeAccountModal() {
-    $('#accountModal').classList.remove('open');
-  }
-
-  function renderAccountAuthView() {
-    const body = $('#acctBody');
-    const isReg = state.authMode === 'register';
-    body.innerHTML = `
-      <div class="acct-tabs" role="tablist">
-        <button type="button" class="acct-tab${!isReg ? ' active' : ''}" id="tabLogin">${esc(t('acctLoginTab'))}</button>
-        <button type="button" class="acct-tab${isReg ? ' active' : ''}" id="tabReg">${esc(t('acctRegTab'))}</button>
-      </div>
-      <form id="acctAuthForm" style="display:grid;gap:10px">
-        ${isReg ? `<div class="field"><label for="acctName">${esc(t('storeNameLabel'))}</label><input class="input" id="acctName" required maxlength="100" placeholder="${esc(t('storeNamePh'))}"></div>` : ''}
-        <div class="field">
-          <label for="acctId">${esc(isReg ? t('storePhoneLabel') : t('acctIdentifierLabel'))}</label>
-          <input class="input" id="acctId" required maxlength="120" placeholder="${isReg ? '01XXXXXXXXX' : '01XXXXXXXXX / email'}">
-        </div>
-        ${isReg ? `<div class="field"><label for="acctEmail">${esc(t('acctEmailLabel'))}</label><input class="input" id="acctEmail" type="email" maxlength="120" placeholder="you@example.com"></div>` : ''}
-        <div class="field">
-          <label for="acctPass">${esc(t('acctPasswordLabel'))}${isReg ? ` <span style="font-size:12px;color:var(--muted)">(${esc(t('acctPasswordHint'))})</span>` : ''}</label>
-          <input class="input" id="acctPass" type="password" required minlength="${isReg ? 6 : 1}">
-        </div>
-        <div class="msg-inline" id="acctAuthMsg"></div>
-        <button class="btn btn-primary btn-full" type="submit" id="acctAuthSubmit">${esc(isReg ? t('acctRegBtn') : t('acctLoginBtn'))}</button>
-      </form>`;
-    $('#tabLogin').onclick = () => { state.authMode = 'login'; renderAccountAuthView(); };
-    $('#tabReg').onclick = () => { state.authMode = 'register'; renderAccountAuthView(); };
-    $('#acctAuthForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const msg = $('#acctAuthMsg');
-      hideInline(msg);
-      const btn = $('#acctAuthSubmit');
-      btn.disabled = true;
-      try {
-        const endpoint = isReg ? '/api/public/account/register' : '/api/public/account/login';
-        const idVal = ($('#acctId').value || '').trim();
-        const payload = isReg
-          ? { name: ($('#acctName').value || '').trim(), phone: idVal, email: ($('#acctEmail').value || '').trim(), password: $('#acctPass').value }
-          : { phone: idVal, identifier: idVal, password: $('#acctPass').value };
-        const res = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
-        const d = await res.json().catch(() => ({}));
-        if (!res.ok || !d.ok) { showInline(msg, d.error || t('errorGeneric'), 'err'); return; }
-        state.account = d.account;
-        state.acctTab = 'orders';
-        applyAccountDefaults();
-        renderAccountModal();
-      } catch {
-        showInline(msg, t('offlineErr'), 'err');
-      } finally {
-        btn.disabled = false;
-      }
-    };
-  }
-
-  async function renderAccountOrdersTab(container) {
-    window.DK_SAFE.setHtml(container, window.safeHtml`<div class="notice">${t('loading')}</div>`);
-    try {
-      const res = await fetch('/api/public/account/orders');
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok || !d.ok) { window.DK_SAFE.setHtml(container, window.safeHtml`<div class="notice">${d.error || t('errorGeneric')}</div>`); return; }
-      const list = d.orders || [];
-      if (!list.length) { window.DK_SAFE.setHtml(container, window.safeHtml`<div class="notice">${t('acctNoOrders')}</div>`); return; }
-      window.DK_SAFE.setHtml(
-        container,
-        window.safeHtml`${list.map((o) => {
-          const pm = String(o.paymentMethod || 'cod');
-          const ps = String(o.paymentStatus || (pm === 'cod' ? 'cod' : 'pending_verification'));
-          const stLbl = t('status_' + String(o.status || 'new').toLowerCase(), o.status);
-          const safeTrack = o.trackingUrl && window.safeUrl ? window.safeUrl(o.trackingUrl) : '';
-          return window.safeHtml`<div class="acct-card">
-            <div class="acct-card-head">
-              <strong class="num">#${o.no} · <span class="mono">${o.trackingCode}</span></strong>
-              <span class="status-badge">${stLbl}</span>
-            </div>
-            <div class="acct-meta-line">
-              <span class="num">${fmtDate(o.createdAt)}</span>
-              <span>${t('payMethod_' + pm, pm)}</span>
-              <span class="status-badge ${payStatusClass(ps)}">${t('payStatus_' + ps, ps)}</span>
-            </div>
-            <div style="font-size:13px;color:var(--muted)">${(o.items || []).map((i, idx) => window.safeHtml`${idx ? ' · ' : ''}${i.name} × ${fmt(i.qty)}`)}</div>
-            <div class="acct-card-head">
-              <strong class="num" style="color:var(--a-dark)">${fmt(o.total)} ${cur()}</strong>
-              <div class="acct-actions">
-                ${safeTrack && safeTrack !== '#' ? window.safeHtml`<a class="btn btn-outline btn-sm" href="${safeTrack}">${t('acctTrackBtn')}</a>` : ''}
-                <button class="btn btn-primary btn-sm" type="button" data-reorder="${o.id}">${t('acctReorderBtn')}</button>
-              </div>
-            </div>
-          </div>`;
-        })}`
-      );
-      container.querySelectorAll('[data-reorder]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          btn.disabled = true;
-          try {
-            const r = await fetch('/api/public/account/reorder', {
-              method: 'POST',
-              headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ orderId: btn.dataset.reorder }),
-            });
-            const rd = await r.json().catch(() => ({}));
-            if (!r.ok || !rd.ok) {
-              showToast(rd.error || t('errorGeneric'));
-              return;
-            }
-            for (const it of rd.items || []) {
-              const ex = state.cart.find((c) => c.key === it.key);
-              if (ex) { ex.qty += it.qty; ex.price = it.price; }
-              else state.cart.push({ key: it.key, productId: it.productId, bundleId: it.bundleId, isBundle: Boolean(it.isBundle), name: it.name, price: Number(it.price) || 0, qty: Number(it.qty) || 1 });
-            }
-            revalidateCouponIfAny();
-            updateCartUI();
-            closeAccountModal();
-            openCart();
-            if (Array.isArray(rd.warnings) && rd.warnings.length) {
-              showInline($('#orderMsg'), rd.warnings.join(' · '), 'err');
-            } else {
-              showToast(isEn() ? 'Order items added to cart' : 'تمت إعادة إضافة المنتجات للسلة');
-            }
-          } catch {
-            showToast(t('offlineErr'));
-          } finally {
-            btn.disabled = false;
-          }
-        });
-      });
-    } catch {
-      container.innerHTML = `<div class="notice">${esc(t('offlineErr'))}</div>`;
-    }
-  }
-
-  function renderAccountAddressesTab(container) {
-    const addrs = state.account?.addresses || [];
-    const zones = state.catalog.deliveryZones || [];
-    const listHtml = addrs.length
-      ? addrs
-          .map((a) =>
-            window.safeHtml`<div class="acct-card">
-          <div class="acct-card-head">
-            <strong>${a.label}${a.isDefault ? window.safeHtml` <span class="status-badge ok">${t('acctAddrDefault')}</span>` : ''}</strong>
-            <div class="acct-actions">
-              <button class="btn btn-soft btn-sm" type="button" data-use-addr="${a.id}">${t('acctAddrUse')}</button>
-              ${!a.isDefault ? window.safeHtml`<button class="btn btn-outline btn-sm" type="button" data-def-addr="${a.id}">${t('acctAddrSetDefault')}</button>` : ''}
-              <button class="btn btn-outline btn-sm" type="button" data-del-addr="${a.id}">${t('delete')}</button>
-            </div>
-          </div>
-          <div style="font-size:13.5px;color:var(--muted)">${a.address}</div>
-        </div>`.toString()
-          )
-          .join('')
-      : window.safeHtml`<div class="notice">${t('acctNoAddr')}</div>`.toString();
-
-    container.innerHTML = `${listHtml}
-      <form id="addAddrForm" class="acct-card" style="gap:10px">
-        <strong style="font-size:14.5px">${esc(t('acctAddrAddBtn'))}</strong>
-        <div class="field"><label for="addrLbl">${esc(t('acctAddrLabel'))}</label><input class="input" id="addrLbl" maxlength="40" placeholder="${esc(t('acctAddrLabelPh'))}"></div>
-        <div class="field"><label for="addrText">${esc(t('acctAddrDetail'))}</label><input class="input" id="addrText" required maxlength="240" placeholder="${esc(t('storeAddressPh'))}"></div>
-        ${zones.length ? `<div class="field"><label for="addrZone">${esc(t('storeZoneLabel'))}</label><select class="input" id="addrZone"><option value="">${esc(t('storePickupOption'))}</option>${zones.map((z) => `<option value="${esc(z.id)}">${esc(z.name)}</option>`).join('')}</select></div>` : ''}
-        <label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" id="addrDef"> <span>${esc(t('acctAddrSetDefault'))}</span></label>
-        <div class="msg-inline" id="addrMsg"></div>
-        <button class="btn btn-primary btn-sm" type="submit">${esc(t('save'))}</button>
-      </form>`;
-
-    container.querySelectorAll('[data-use-addr]').forEach((btn) => {
-      btn.onclick = () => {
-        const hit = addrs.find((a) => a.id === btn.dataset.useAddr);
-        applyAddressToCheckout(hit);
-        closeAccountModal();
-        openCart();
-      };
+  // ---------- Customer Account Modal (delegated to store-account.js) ----------
+  const { loadAccountMe, openAccountModal, closeAccountModal, renderAccountModal } =
+    window.DKStoreAccount.createStoreAccount({
+      $,
+      t,
+      isEn,
+      fmt,
+      fmtDate,
+      cur,
+      state,
+      showToast,
+      showInline,
+      hideInline,
+      payStatusClass,
+      applyAccountDefaults,
+      applyAddressToCheckout,
+      revalidateCouponIfAny,
+      updateCartUI,
+      openCart,
     });
-    container.querySelectorAll('[data-def-addr]').forEach((btn) => {
-      btn.onclick = async () => {
-        const res = await fetch(`/api/public/account/addresses/${encodeURIComponent(btn.dataset.defAddr)}/default`, { method: 'PUT' });
-        const d = await res.json().catch(() => ({}));
-        if (res.ok && d.ok) { state.account.addresses = d.addresses; applyAccountDefaults(); renderAccountAddressesTab(container); }
-      };
-    });
-    container.querySelectorAll('[data-del-addr]').forEach((btn) => {
-      btn.onclick = async () => {
-        const res = await fetch(`/api/public/account/addresses/${encodeURIComponent(btn.dataset.delAddr)}`, { method: 'DELETE' });
-        const d = await res.json().catch(() => ({}));
-        if (res.ok && d.ok) { state.account.addresses = d.addresses; applyAccountDefaults(); renderAccountAddressesTab(container); }
-      };
-    });
-    $('#addAddrForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const msg = $('#addrMsg');
-      hideInline(msg);
-      const res = await fetch('/api/public/account/addresses', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          label: ($('#addrLbl').value || '').trim(),
-          address: ($('#addrText').value || '').trim(),
-          zoneId: $('#addrZone')?.value || '',
-          isDefault: Boolean($('#addrDef')?.checked),
-        }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok || !d.ok) { showInline(msg, d.error || t('errorGeneric'), 'err'); return; }
-      state.account.addresses = d.addresses;
-      applyAccountDefaults();
-      renderAccountAddressesTab(container);
-    };
-  }
-
-  function renderAccountProfileTab(container) {
-    container.innerHTML = `
-      <form id="acctProfForm" class="acct-card" style="gap:10px">
-        <div class="field"><label for="profName">${esc(t('storeNameLabel'))}</label><input class="input" id="profName" required maxlength="100" value="${esc(state.account.name || '')}"></div>
-        <div class="field"><label for="profPhone">${esc(t('storePhoneLabel'))}</label><input class="input mono" id="profPhone" disabled value="${esc(state.account.phone || '')}"></div>
-        <div class="field"><label for="profEmail">${esc(t('acctEmailLabel'))}</label><input class="input" id="profEmail" type="email" maxlength="120" value="${esc(state.account.email || '')}"></div>
-        <div class="msg-inline" id="profMsg"></div>
-        <button class="btn btn-primary btn-sm" type="submit">${esc(t('save'))}</button>
-      </form>
-      <button class="btn btn-outline btn-sm" type="button" id="acctLogoutBtn">${esc(t('acctLogout'))}</button>
-      <form id="acctDelForm" class="acct-card" style="gap:8px;margin-top:10px;border-color:rgba(220,38,38,.3)">
-        <strong style="font-size:13.5px;color:#b91c1c">${esc(t('acctDeleteTitle', 'حذف الحساب نهائيًا'))}</strong>
-        <p style="margin:0;font-size:12px;color:var(--muted)">${esc(t('acctDeleteHint', 'سيتم حذف بيانات الدخول والعناوين المحفوظة وإخفاء بياناتك الشخصية من الطلبات السابقة مع الاحتفاظ بسجلات الفواتير المحاسبية.'))}</p>
-        <input class="input" id="delAcctPass" type="password" required autocomplete="current-password" placeholder="${esc(t('acctDeletePassPh', 'أدخل كلمة المرور للتأكيد'))}">
-        <div class="msg-inline" id="delAcctMsg"></div>
-        <button class="btn btn-outline btn-sm" type="submit" style="color:#b91c1c;border-color:rgba(220,38,38,.45)">${esc(t('acctDeleteBtn', 'تأكيد حذف الحساب'))}</button>
-      </form>`;
-    $('#acctProfForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const msg = $('#profMsg');
-      hideInline(msg);
-      const res = await fetch('/api/public/account/profile', {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name: ($('#profName').value || '').trim(), email: ($('#profEmail').value || '').trim() }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok || !d.ok) { showInline(msg, d.error || t('errorGeneric'), 'err'); return; }
-      state.account = d.account;
-      applyAccountDefaults();
-      showInline(msg, t('acctProfileSaved'), 'ok');
-    };
-    $('#acctLogoutBtn').onclick = async () => {
-      await fetch('/api/public/account/logout', { method: 'POST' });
-      state.account = null;
-      applyAccountDefaults();
-      renderAccountModal();
-    };
-    $('#acctDelForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const msg = $('#delAcctMsg');
-      hideInline(msg);
-      const pw = $('#delAcctPass').value;
-      if (!pw) { showInline(msg, t('acctDeletePassPh', 'أدخل كلمة المرور للتأكيد'), 'err'); return; }
-      const res = await fetch('/api/public/account/delete', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ password: pw }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok || !d.ok) { showInline(msg, d.error || t('errorGeneric'), 'err'); return; }
-      state.account = null;
-      applyAccountDefaults();
-      renderAccountModal();
-    };
-  }
-
-  function renderAccountModal() {
-    if (!state.account) {
-      $('#acctModalTitle').textContent = t('acctTitle');
-      renderAccountAuthView();
-      return;
-    }
-    $('#acctModalTitle').textContent = `${t('acctWelcome')}، ${state.account.name}`;
-    const body = $('#acctBody');
-    body.innerHTML = `
-      <div class="acct-tabs" role="tablist">
-        <button type="button" class="acct-tab${state.acctTab === 'orders' ? ' active' : ''}" data-atab="orders">${esc(t('acctOrdersTab'))}</button>
-        <button type="button" class="acct-tab${state.acctTab === 'addresses' ? ' active' : ''}" data-atab="addresses">${esc(t('acctAddrTab'))}</button>
-        <button type="button" class="acct-tab${state.acctTab === 'profile' ? ' active' : ''}" data-atab="profile">${esc(t('acctProfileTab'))}</button>
-      </div>
-      <div id="acctTabContent" style="display:grid;gap:10px"></div>`;
-    body.querySelectorAll('[data-atab]').forEach((btn) => {
-      btn.onclick = () => { state.acctTab = btn.dataset.atab; renderAccountModal(); };
-    });
-    const content = $('#acctTabContent');
-    if (state.acctTab === 'orders') renderAccountOrdersTab(content);
-    else if (state.acctTab === 'addresses') renderAccountAddressesTab(content);
-    else renderAccountProfileTab(content);
-  }
 
   // ---------- Wire UI events ----------
   $('#q').addEventListener('input', renderProducts);
@@ -933,7 +650,7 @@
       if (safeBrandLogo && safeBrandLogo !== '#') {
         $('#logo').src = safeBrandLogo;
         $('#logo').style.display = 'block';
-        $('#navLogo').innerHTML = window.safeHtml`<img src="${safeBrandLogo}" alt="${cat.businessName || ''}" referrerpolicy="no-referrer">`.toString();
+        setHtml($('#navLogo'), H`<img src="${safeBrandLogo}" alt="${cat.businessName || ''}" referrerpolicy="no-referrer">`);
       } else {
         $('#navLogo').textContent = (cat.businessName || 'د').trim().charAt(0) || 'د';
       }

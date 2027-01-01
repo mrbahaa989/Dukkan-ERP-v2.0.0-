@@ -6,6 +6,9 @@
   'use strict';
   const DK = window.DK;
   const { api, $, $$, esc, num, toast, dialog, icon, waLink } = DK;
+  const H = DK.html || window.safeHtml;
+  const R = DK.raw || window.rawHtml;
+  const setHtml = (el, val) => (DK.setHtml || window.DK_SAFE.setHtml)(el, val);
   const P = (window.DKP = window.DKP || {});
   const err = (e) => (e && e.message) || 'حدث خطأ غير متوقع';
   const sdt = (iso) => (iso ? new Date(iso).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
@@ -28,13 +31,13 @@
     ]);
     const newLeads = leads.filter((l) => l.status === 'new').length;
 
-    main.innerHTML = `<div class="page stack">
+    setHtml(main, H`<div class="page stack">
       <div class="page-head">
         <div>
           <h1>النمو وحملات واتساب والعملاء المحتملين</h1>
           <p class="muted small" style="margin:0">حملات ذكية لاسترجاع العملاء الخاملين ومكافأة VIP، مع متابعة طلبات صفحة الهبوط وتقييمات الإيصالات.</p>
         </div>
-        <button class="btn primary" id="new-camp" type="button">${icon('plus')} حملة واتساب جديدة</button>
+        <button class="btn primary" id="new-camp" type="button">${R(icon('plus'))} حملة واتساب جديدة</button>
       </div>
       <div class="grid4">
         <div class="kpi accent"><span class="lbl2">العملاء الخاملين</span><span class="val">${num(segments.inactive || 0)}</span><span class="sub">فرصة استرجاع</span></div>
@@ -47,40 +50,42 @@
         <button role="tab" data-gt="leads" aria-selected="${growTab === 'leads'}">طلبات الشراء / صفحة الهبوط (${leads.length})</button>
         <button role="tab" data-gt="ratings" aria-selected="${growTab === 'ratings'}">تقييمات الإيصال الرقمي (${ratings.count})</button>
       </div>
-      ${growTab === 'campaigns' ? (campaigns.length ? `<div class="stack">${campaigns.map((c) => {
+      ${growTab === 'campaigns' ? (campaigns.length ? H`<div class="stack">${campaigns.map((c) => {
         const sentN = (c.recipients || []).filter((r) => r.sent).length;
-        return `<div class="card stack">
-          <div class="row"><div><h2 style="margin:0">${esc(c.title)}</h2><span class="xs muted">${esc(SEG_LBL[c.segment] || c.segment)} · ${c.couponCode ? `كوبون: ${esc(c.couponCode)} · ` : ''}${sdt(c.createdAt)}</span></div><span class="spacer"></span><span class="pill ${sentN === c.recipients.length && sentN > 0 ? 'good' : 'info'}">تم الإرسال ${sentN} / ${c.recipients.length}</span></div>
+        return H`<div class="card stack">
+          <div class="row"><div><h2 style="margin:0">${c.title}</h2><span class="xs muted">${SEG_LBL[c.segment] || c.segment} · ${c.couponCode ? `كوبون: ${c.couponCode} · ` : ''}${sdt(c.createdAt)}</span></div><span class="spacer"></span><span class="pill ${sentN === c.recipients.length && sentN > 0 ? 'good' : 'info'}">تم الإرسال ${sentN} / ${c.recipients.length}</span></div>
           <div class="list">${(c.recipients || []).slice(0, 12).map((r) => {
             const wa = r.phone ? waLink(r.phone, r.message) : '';
-            return `<div><div class="grow"><b>${esc(r.name)}</b> <span class="xs muted ltr">${esc(r.phone || 'بدون رقم')}</span><div class="xs muted">${esc(r.message.slice(0, 110))}${r.message.length > 110 ? '…' : ''}</div></div><div class="row nowrap"><button class="btn xs" type="button" data-copy-msg="${esc(r.message)}">نسخ</button>${r.sent ? '<span class="pill good">أُرسلت</span>' : wa ? `<a class="btn xs primary" href="${esc(wa)}" target="_blank" rel="noopener" data-mark-c="${esc(c.id)}" data-mark-p="${esc(r.partyId)}">إرسال واتساب</a>` : '<span class="pill off">بدون رقم</span>'}</div></div>`;
-          }).join('')}</div>
+            const safeWa = wa && (DK.safeUrl || window.safeUrl) ? (DK.safeUrl || window.safeUrl)(wa) : wa;
+            return H`<div><div class="grow"><b>${r.name}</b> <span class="xs muted ltr">${r.phone || 'بدون رقم'}</span><div class="xs muted">${r.message.slice(0, 110)}${r.message.length > 110 ? '…' : ''}</div></div><div class="row nowrap"><button class="btn xs" type="button" data-copy-msg="${r.message}">نسخ</button>${r.sent ? R('<span class="pill good">أُرسلت</span>') : safeWa && safeWa !== '#' ? H`<a class="btn xs primary" href="${safeWa}" target="_blank" rel="noopener" data-mark-c="${c.id}" data-mark-p="${r.partyId}">إرسال واتساب</a>` : R('<span class="pill off">بدون رقم</span>')}</div></div>`;
+          })}</div>
         </div>`;
-      }).join('')}</div>` : '<div class="card empty"><b>لا توجد حملات واتساب بعد</b><p>أنشئ حملة تستهدف العملاء الخاملين مع كوبون خصم مخصص وزد مبيعاتك فورًا.</p></div>')
-      : growTab === 'leads' ? (leads.length ? `<div class="table-wrap"><table>
+      })}</div>` : R('<div class="card empty"><b>لا توجد حملات واتساب بعد</b><p>أنشئ حملة تستهدف العملاء الخاملين مع كوبون خصم مخصص وزد مبيعاتك فورًا.</p></div>'))
+      : growTab === 'leads' ? (leads.length ? H`<div class="table-wrap"><table>
         <thead><tr><th>الاسم</th><th>الهاتف / واتساب</th><th>النشاط</th><th>الباقة</th><th>ملاحظة</th><th>الحالة</th><th></th></tr></thead>
         <tbody>${leads.map((l) => {
           const st = LEAD_ST[l.status] || LEAD_ST.new;
           const wa = waLink(l.phone, `أهلاً ${l.name}، بخصوص طلبك لنظام دكان ERP (${l.plan}). يسعدنا ترتيب عرض سريع لك.`);
-          return `<tr>
-            <td><b>${esc(l.name)}</b><br><span class="xs muted">${sdt(l.at)}</span></td>
-            <td class="ltr mono">${esc(l.phone)}</td>
-            <td>${esc(l.businessType)}</td>
-            <td>${esc(l.plan)}</td>
-            <td class="small">${esc(l.note || '—')}</td>
+          const safeWa = wa && (DK.safeUrl || window.safeUrl) ? (DK.safeUrl || window.safeUrl)(wa) : wa;
+          return H`<tr>
+            <td><b>${l.name}</b><br><span class="xs muted">${sdt(l.at)}</span></td>
+            <td class="ltr mono">${l.phone}</td>
+            <td>${l.businessType}</td>
+            <td>${l.plan}</td>
+            <td class="small">${l.note || '—'}</td>
             <td><span class="pill ${st[1]}">${st[0]}</span></td>
             <td><div class="row nowrap">
-              <a class="btn xs primary" href="${esc(wa)}" target="_blank" rel="noopener">واتساب</a>
-              <select class="btn xs" style="min-height:30px;padding:2px 6px" data-lead-st="${esc(l.id)}">${Object.entries(LEAD_ST).map(([k, v]) => `<option value="${k}" ${l.status === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
+              <a class="btn xs primary" href="${safeWa}" target="_blank" rel="noopener">واتساب</a>
+              <select class="btn xs" style="min-height:30px;padding:2px 6px" data-lead-st="${l.id}">${Object.entries(LEAD_ST).map(([k, v]) => H`<option value="${k}" ${l.status === k ? 'selected' : ''}>${v[0]}</option>`)}</select>
             </div></td>
           </tr>`;
-        }).join('')}</tbody>
-      </table></div>` : `<div class="card empty"><b>لا توجد طلبات من صفحة الهبوط بعد</b><p>شارك رابط <a href="/landing" target="_blank">/landing</a> مع عملائك لاستقبال طلبات الشراء مباشرة هنا.</p></div>`)
-      : (ratings.recent.length ? `<div class="card stack">
-        <div class="grid5" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">${[5, 4, 3, 2, 1].map((s) => `<div class="card flat" style="text-align:center;padding:10px"><b>${s} ★</b><div class="muted small">${num(ratings.dist[s] || 0)}</div></div>`).join('')}</div>
-        <div class="list">${ratings.recent.map((r) => `<div><div class="grow"><b>${esc(r.customer)}</b> <span class="xs muted">· فاتورة #${esc(r.saleNo)} · ${sdt(r.at)}</span><div class="small">${esc(r.comment || 'بدون تعليق إضافي')}</div></div><span class="pill ${r.stars >= 4 ? 'good' : r.stars === 3 ? 'warn' : 'bad'}">${'★'.repeat(Math.min(5, Math.max(0, Number(r.stars) || 0)))}</span></div>`).join('')}</div>
-      </div>` : '<div class="card empty"><b>لا توجد تقييمات بعد</b><p>كل إيصال رقمي يحتوي على تقييم سريع 1–5 نجوم يظهر فورًا هنا.</p></div>')}
-    </div>`;
+        })}</tbody>
+      </table></div>` : R('<div class="card empty"><b>لا توجد طلبات من صفحة الهبوط بعد</b><p>شارك رابط <a href="/landing" target="_blank">/landing</a> مع عملائك لاستقبال طلبات الشراء مباشرة هنا.</p></div>'))
+      : (ratings.recent.length ? H`<div class="card stack">
+        <div class="grid5" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">${[5, 4, 3, 2, 1].map((s) => H`<div class="card flat" style="text-align:center;padding:10px"><b>${s} ★</b><div class="muted small">${num(ratings.dist[s] || 0)}</div></div>`)}</div>
+        <div class="list">${ratings.recent.map((r) => H`<div><div class="grow"><b>${r.customer}</b> <span class="xs muted">· فاتورة #${r.saleNo} · ${sdt(r.at)}</span><div class="small">${r.comment || 'بدون تعليق إضافي'}</div></div><span class="pill ${r.stars >= 4 ? 'good' : r.stars === 3 ? 'warn' : 'bad'}">${'★'.repeat(Math.min(5, Math.max(0, Number(r.stars) || 0)))}</span></div>`)}</div>
+      </div>` : R('<div class="card empty"><b>لا توجد تقييمات بعد</b><p>كل إيصال رقمي يحتوي على تقييم سريع 1–5 نجوم يظهر فورًا هنا.</p></div>'))}
+    </div>`);
 
     $$('[data-gt]', main).forEach((b) => (b.onclick = () => { growTab = b.dataset.gt; P.campaigns(main); }));
     $$('[data-copy-msg]', main).forEach((b) => (b.onclick = () => {
@@ -186,7 +191,7 @@
       const w = whMap.get(id || warehouses[0]?.id || 'wh-main');
       return w ? w.name : (id || 'المخزن الرئيسي');
     };
-    const whOptions = warehouses.map((w) => `<option value="${esc(w.id)}">${esc(w.name)}${w.code ? ` (${esc(w.code)})` : ''}</option>`).join('');
+    const whOptions = warehouses.map((w) => H`<option value="${w.id}">${w.name}${w.code ? ` (${w.code})` : ''}</option>`);
     const branches = branchRes?.branches || [];
     const selectedBranch = branchRes?.selectedBranch || null;
     const displayBranches = selectedBranch ? [selectedBranch] : branches;
@@ -226,7 +231,7 @@
     };
     const localSync = window.DKSync?.getState?.() || {};
 
-    main.innerHTML = `<div class="page stack">
+    setHtml(main, H`<div class="page stack">
       <div class="page-head">
         <div>
           <h1>المزامنة السحابية والتجربة السريعة</h1>
@@ -245,15 +250,15 @@
             <p class="small muted" style="margin:2px 0 0">تبقى بياناتك الأساسية في SQLite المحلية السريعة، وترفع المزامنة التفاضلية السجلات الجديدة أو المعدّلة فقط لتوفير حصة الكتابة السحابية.</p>
           </div>
           <span class="spacer"></span>
-          ${cState.signedIn ? `<span class="pill good">${esc(cState.email)}</span>` : '<span class="pill off">غير متصل</span>'}
+          ${cState.signedIn ? H`<span class="pill good">${cState.email}</span>` : R('<span class="pill off">غير متصل</span>')}
         </div>
         <div class="row wrap" style="align-items:center">
           ${cState.signedIn
-            ? `<button class="btn primary" id="cl-sync" type="button">مزامنة تفاضلية الآن</button><button class="btn soft" id="cl-diag" type="button">فحص اتصال Firestore الحي</button><button class="btn" id="cl-out" type="button">تسجيل خروج من Google</button>`
-            : `<button class="btn primary" id="cl-in" type="button">تسجيل الدخول عبر Google لربط السحابة</button>`}
+            ? R('<button class="btn primary" id="cl-sync" type="button">مزامنة تفاضلية الآن</button><button class="btn soft" id="cl-diag" type="button">فحص اتصال Firestore الحي</button><button class="btn" id="cl-out" type="button">تسجيل خروج من Google</button>')
+            : R('<button class="btn primary" id="cl-in" type="button">تسجيل الدخول عبر Google لربط السحابة</button>')}
           <a class="btn" href="/api/backup" download>تنزيل نسخة SQLite/JSON محلية</a>
         </div>
-        ${cState.signedIn ? `<div class="card flat stack" style="gap:8px;padding:12px">
+        ${cState.signedIn ? H`<div class="card flat stack" style="gap:8px;padding:12px">
           <div class="row wrap" style="gap:12px;align-items:center">
             <label class="row small" style="gap:8px;cursor:pointer;font-weight:600"><input type="checkbox" id="cl-auto-toggle" ${autoCfg.enabled ? 'checked' : ''}> <span>مزامنة تفاضلية تلقائية في الخلفية</span></label>
             <label class="row xs muted" style="gap:6px">الفاصل:
@@ -266,17 +271,17 @@
             <span class="spacer"></span>
             <label class="row xs muted" style="gap:6px;cursor:pointer"><input type="checkbox" id="cl-force-full"> <span>رفع كامل (تجاهل ذاكرة الفروق)</span></label>
           </div>
-          ${autoCfg.quotaPaused ? `<div class="notice warn small">تم إيقاف المزامنة التلقائية مؤقتًا لحماية حصة Firestore اليومية (${esc(autoCfg.lastError || 'Quota exceeded')}). يمكنك إعادة تفعيلها لاحقًا أو الترقية لباقة أعلى.</div>`
-            : autoCfg.lastRunAt ? `<div class="xs muted">آخر مزامنة تلقائية: <b>${sdt(autoCfg.lastRunAt)}</b> · كُتب ${num(autoCfg.lastWritten || 0)} · تخطي ${num(autoCfg.lastSkipped || 0)} غير متغير${autoCfg.lastError ? ` · خطأ: ${esc(autoCfg.lastError)}` : ''}</div>`
-              : `<div class="xs muted">تعمل فقط عند الاتصال بالإنترنت وظهور التبويب، وتُرفع السجلات المتغيرة فقط لتقليل استهلاك الحصة.</div>`}
+          ${autoCfg.quotaPaused ? H`<div class="notice warn small">تم إيقاف المزامنة التلقائية مؤقتًا لحماية حصة Firestore اليومية (${autoCfg.lastError || 'Quota exceeded'}). يمكنك إعادة تفعيلها لاحقًا أو الترقية لباقة أعلى.</div>`
+            : autoCfg.lastRunAt ? H`<div class="xs muted">آخر مزامنة تلقائية: <b>${sdt(autoCfg.lastRunAt)}</b> · كُتب ${num(autoCfg.lastWritten || 0)} · تخطي ${num(autoCfg.lastSkipped || 0)} غير متغير${autoCfg.lastError ? ` · خطأ: ${autoCfg.lastError}` : ''}</div>`
+              : R('<div class="xs muted">تعمل فقط عند الاتصال بالإنترنت وظهور التبويب، وتُرفع السجلات المتغيرة فقط لتقليل استهلاك الحصة.</div>')}
         </div>` : ''}
         <div id="cl-delta-out"></div>
         <div class="err" id="cl-err"></div>
         <div id="cl-diag-out"></div>
-        ${cState.signedIn ? (backups.length ? `<div class="table-wrap"><table><thead><tr><th>التسمية</th><th>ملخص</th><th>الأصناف</th><th>المبيعات</th><th>الوقت</th></tr></thead><tbody>${backups.map((b) => `<tr><td><b>${esc(b.label)}</b></td><td class="small muted">${esc(b.summaryNote)}</td><td class="num">${num(b.productsCount)}</td><td class="num">${num(b.salesCount)}</td><td class="small">${b.createdAt ? sdt(b.createdAt) : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted" style="margin:0">لم يتم رفع أي نسخة سحابية بعد. اضغط «مزامنة تفاضلية الآن» لحفظ أول لقطة من بياناتك.</p>') : ''}
+        ${cState.signedIn ? (backups.length ? H`<div class="table-wrap"><table><thead><tr><th>التسمية</th><th>ملخص</th><th>الأصناف</th><th>المبيعات</th><th>الوقت</th></tr></thead><tbody>${backups.map((b) => H`<tr><td><b>${b.label}</b></td><td class="small muted">${b.summaryNote}</td><td class="num">${num(b.productsCount)}</td><td class="num">${num(b.salesCount)}</td><td class="small">${b.createdAt ? sdt(b.createdAt) : '—'}</td></tr>`)}</tbody></table></div>` : R('<p class="small muted" style="margin:0">لم يتم رفع أي نسخة سحابية بعد. اضغط «مزامنة تفاضلية الآن» لحفظ أول لقطة من بياناتك.</p>')) : ''}
       </section>
 
-      ${DK.owner() ? `<section class="card stack">
+      ${DK.owner() ? H`<section class="card stack">
         <div class="row wrap" style="gap:8px;align-items:center">
           <div>
             <h2 style="margin:0">النسخ الاحتياطي التلقائي والاستعادة الآمنة (SHA-256)</h2>
@@ -287,30 +292,30 @@
           <a class="btn sm" href="/api/backup.db" download>تنزيل SQLite</a>
         </div>
         <div id="bk-status"></div>
-        ${localBackups.length ? `<div class="table-wrap"><table>
+        ${localBackups.length ? H`<div class="table-wrap"><table>
           <thead><tr><th>الملف</th><th>المصدر</th><th>الحجم</th><th>الأصناف / المبيعات</th><th>سلامة البصمة</th><th>الوقت</th><th></th></tr></thead>
           <tbody>${localBackups.map((bk) => {
             const og = ORIGIN_LBL[bk.origin] || ORIGIN_LBL.legacy;
-            return `<tr>
-              <td class="mono xs">${esc(bk.file)}</td>
+            return H`<tr>
+              <td class="mono xs">${bk.file}</td>
               <td><span class="pill ${og[1]}">${og[0]}</span></td>
               <td class="num small">${fmtBytes(bk.size)}</td>
               <td class="num small">${bk.products != null ? `${num(bk.products)} / ${num(bk.sales || 0)}` : '—'}</td>
-              <td>${bk.hasManifest ? `<span class="pill good" title="${esc(bk.sha256 || '')}">موثقة ✓</span>` : '<span class="pill off">بدون بصمة</span>'}</td>
+              <td>${bk.hasManifest ? H`<span class="pill good" title="${bk.sha256 || ''}">موثقة ✓</span>` : R('<span class="pill off">بدون بصمة</span>')}</td>
               <td class="small">${sdt(bk.at)}</td>
               <td><div class="row nowrap" style="gap:4px">
-                <button class="btn xs" type="button" data-bk-verify="${esc(bk.file)}">فحص</button>
+                <button class="btn xs" type="button" data-bk-verify="${bk.file}">فحص</button>
                 <a class="btn xs" href="/api/backups/${encodeURIComponent(bk.file)}" download>تنزيل</a>
-                <button class="btn xs warn" type="button" data-bk-restore="${esc(bk.file)}">استعادة</button>
+                <button class="btn xs warn" type="button" data-bk-restore="${bk.file}">استعادة</button>
               </div></td>
             </tr>`;
-          }).join('')}</tbody>
-        </table></div>` : '<p class="small muted" style="margin:0">لا توجد نسخ محلية محفوظة بعد. اضغط «إنشاء نسخة فورية» لأخذ أول لقطة موثقة.</p>'}
+          })}</tbody>
+        </table></div>` : R('<p class="small muted" style="margin:0">لا توجد نسخ محلية محفوظة بعد. اضغط «إنشاء نسخة فورية» لأخذ أول لقطة موثقة.</p>')}
       </section>` : ''}
 
-      ${netInfo ? `<section class="card stack">
+      ${netInfo ? H`<section class="card stack">
         <div class="row wrap" style="gap:16px;align-items:center">
-          ${safeQr(netInfo.qrSvg) ? `<div style="background:#fff;padding:8px;border:1px solid var(--line);border-radius:10px;line-height:0">${safeQr(netInfo.qrSvg)}</div>` : ''}
+          ${safeQr(netInfo.qrSvg) ? H`<div style="background:#fff;padding:8px;border:1px solid var(--line);border-radius:10px;line-height:0">${R(safeQr(netInfo.qrSvg))}</div>` : ''}
           <div class="stack" style="gap:8px;flex:1;min-width:240px">
             <div class="row wrap" style="gap:8px;align-items:center">
               <h2 style="margin:0">تشغيل المحل على أكثر من جهاز (الشبكة المحلية)</h2>
@@ -318,18 +323,18 @@
             </div>
             <p class="small muted" style="margin:0">افتح الرابط التالي أو امسح رمز QR من أي موبايل أو تابلت أو جهاز كاشير آخر على نفس الواي فاي للعمل معًا فورًا على نفس قاعدة البيانات والفواتير.</p>
             <div class="row wrap" style="gap:8px;align-items:center">
-              <code class="ltr mono" id="lan-primary-url" style="padding:6px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-weight:700;font-size:14px">${esc(netInfo.joinUrl || netInfo.primaryUrl)}</code>
+              <code class="ltr mono" id="lan-primary-url" style="padding:6px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-weight:700;font-size:14px">${netInfo.joinUrl || netInfo.primaryUrl}</code>
               <button class="btn primary sm" id="copy-lan-url" type="button">نسخ رابط الشبكة</button>
               <a class="btn sm" href="#team">إدارة حسابات الموظفين</a>
               <a class="btn sm soft" href="/guide" target="_blank" rel="noopener">دليل التثبيت وتشغيل الأجهزة</a>
             </div>
-            ${Array.isArray(netInfo.urls) && netInfo.urls.length > 1 ? `<div class="row wrap" style="gap:6px;align-items:center"><span class="xs muted">عناوين أخرى متاحة:</span>${netInfo.urls.map((u) => `<button class="btn xs" type="button" data-copy-lan="${esc(u.joinUrl || u.url)}" title="${esc(u.name)}">${esc(u.ip)}</button>`).join('')}</div>` : ''}
+            ${Array.isArray(netInfo.urls) && netInfo.urls.length > 1 ? H`<div class="row wrap" style="gap:6px;align-items:center"><span class="xs muted">عناوين أخرى متاحة:</span>${netInfo.urls.map((u) => H`<button class="btn xs" type="button" data-copy-lan="${u.joinUrl || u.url}" title="${u.name}">${u.ip}</button>`)}</div>` : ''}
             <span class="xs muted">في حال لم يفتح الرابط من جهاز آخر على Windows، اسمح بالمنفذ <span class="mono">${num(netInfo.port || 3000)}</span> داخل جدار حماية Windows (Firewall).</span>
           </div>
         </div>
       </section>` : ''}
 
-      ${syncSt ? `<section class="card stack">
+      ${syncSt ? H`<section class="card stack">
         <div class="row wrap">
           <div>
             <h2 style="margin:0">مزامنة الأجهزة والفروع (محرك الأحداث بصلاحيات RBAC)</h2>
@@ -346,9 +351,9 @@
         </div>
         <div class="row wrap" style="gap:8px">
           <button class="btn sm soft" id="sync-review-conflicts" type="button">${syncSt.conflicts ? `مراجعة تعارضات الأسعار (${num(syncSt.conflicts)})` : 'فتح درج الطابور والتعارضات'}</button>
-          ${syncSt.queued && DK.owner() ? `<button class="btn sm" id="sync-apply-pending" type="button">إعادة تطبيق الأحداث المعلقة (${num(syncSt.queued)})</button>` : ''}
+          ${syncSt.queued && DK.owner() ? H`<button class="btn sm" id="sync-apply-pending" type="button">إعادة تطبيق الأحداث المعلقة (${num(syncSt.queued)})</button>` : ''}
         </div>
-        ${DK.owner() ? `<div class="stack" style="border-top:1px solid var(--line);padding-top:12px">
+        ${DK.owner() ? H`<div class="stack" style="border-top:1px solid var(--line);padding-top:12px">
           <h3 style="margin:0;font-size:15px">ربط جهاز كاشير أو فرع جديد</h3>
           <form id="sync-pair-form" class="row wrap" style="gap:8px;align-items:end">
             <label class="field" style="min-width:170px">اسم الجهاز<input name="label" required placeholder="مثال: كاشير الباب الرئيسي"></label>
@@ -358,16 +363,16 @@
             <button class="btn sm" type="submit">توليد رمز جهاز مباشر</button>
           </form>
           <div id="sync-token-out"></div>
-          ${activeCodes.length ? `<div class="table-wrap"><table><thead><tr><th>أكواد الإقران النشطة</th><th>الدور</th><th>الفرع</th><th>تنتهي في</th><th></th></tr></thead><tbody>
-            ${activeCodes.map((c) => `<tr><td><b>${esc(c.label)}</b></td><td class="small">${esc(c.role)}</td><td class="small">${esc(whLabel(c.warehouseId))}</td><td class="small">${sdt(c.expiresAt)}</td><td><button class="btn xs danger" type="button" data-code-revoke="${esc(c.id)}">إلغاء الكود</button></td></tr>`).join('')}
+          ${activeCodes.length ? H`<div class="table-wrap"><table><thead><tr><th>أكواد الإقران النشطة</th><th>الدور</th><th>الفرع</th><th>تنتهي في</th><th></th></tr></thead><tbody>
+            ${activeCodes.map((c) => H`<tr><td><b>${c.label}</b></td><td class="small">${c.role}</td><td class="small">${whLabel(c.warehouseId)}</td><td class="small">${sdt(c.expiresAt)}</td><td><button class="btn xs danger" type="button" data-code-revoke="${c.id}">إلغاء الكود</button></td></tr>`)}
           </tbody></table></div>` : ''}
-          ${devices.length ? `<div class="table-wrap"><table><thead><tr><th>الجهاز</th><th>المعرّف</th><th>الدور</th><th>الفرع</th><th>الحالة</th><th>آخر مزامنة</th><th></th></tr></thead><tbody>
-            ${devices.map((d) => `<tr><td><b>${esc(d.label)}</b></td><td class="mono xs">${esc(d.id)}</td><td class="small">${esc(d.role)}</td><td class="small">${esc(whLabel(d.warehouseId))}</td><td>${d.revoked ? '<span class="pill bad">ملغى</span>' : d.paired ? '<span class="pill good">مقترن</span>' : '<span class="pill off">غير مقترن</span>'}</td><td class="small">${d.lastSeenAt ? sdt(d.lastSeenAt) : '—'}</td><td>${!d.revoked && d.paired ? `<button class="btn xs danger" type="button" data-dev-revoke="${esc(d.id)}">إلغاء الرمز</button>` : ''}</td></tr>`).join('')}
-          </tbody></table></div>` : '<p class="small muted" style="margin:0">لا توجد أجهزة كاشير مربوطة بعد.</p>'}
+          ${devices.length ? H`<div class="table-wrap"><table><thead><tr><th>الجهاز</th><th>المعرّف</th><th>الدور</th><th>الفرع</th><th>الحالة</th><th>آخر مزامنة</th><th></th></tr></thead><tbody>
+            ${devices.map((d) => H`<tr><td><b>${d.label}</b></td><td class="mono xs">${d.id}</td><td class="small">${d.role}</td><td class="small">${whLabel(d.warehouseId)}</td><td>${d.revoked ? R('<span class="pill bad">ملغى</span>') : d.paired ? R('<span class="pill good">مقترن</span>') : R('<span class="pill off">غير مقترن</span>')}</td><td class="small">${d.lastSeenAt ? sdt(d.lastSeenAt) : '—'}</td><td>${!d.revoked && d.paired ? H`<button class="btn xs danger" type="button" data-dev-revoke="${d.id}">إلغاء الرمز</button>` : ''}</td></tr>`)}
+          </tbody></table></div>` : R('<p class="small muted" style="margin:0">لا توجد أجهزة كاشير مربوطة بعد.</p>')}
         </div>` : ''}
       </section>` : ''}
 
-      ${branches.length ? `<section class="card stack">
+      ${branches.length ? H`<section class="card stack">
         <div class="row wrap" style="gap:8px;align-items:center">
           <div>
             <h2 style="margin:0">ملخص الفروع الموحّد وتحليلات الربحية</h2>
@@ -375,58 +380,58 @@
           </div>
           <span class="spacer"></span>
           <div class="tabs" role="tablist" style="margin:0">
-            ${[['today', 'اليوم'], ['7d', '7 أيام'], ['30d', '30 يوم'], ['all', 'الكل']].map(([k, lbl]) => `<button type="button" role="tab" data-br-range="${k}" aria-selected="${brRange === k}">${lbl}</button>`).join('')}
+            ${[['today', 'اليوم'], ['7d', '7 أيام'], ['30d', '30 يوم'], ['all', 'الكل']].map(([k, lbl]) => H`<button type="button" role="tab" data-br-range="${k}" aria-selected="${brRange === k}">${lbl}</button>`)}
           </div>
-          ${branches.length > 1 ? `<select id="br-filter" class="btn sm" style="min-height:34px;padding:4px 8px">
+          ${branches.length > 1 ? H`<select id="br-filter" class="btn sm" style="min-height:34px;padding:4px 8px">
             <option value="">كل الفروع</option>
-            ${branches.map((b) => `<option value="${esc(b.id)}" ${brFilterId === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}
+            ${branches.map((b) => H`<option value="${b.id}" ${brFilterId === b.id ? 'selected' : ''}>${b.name}</option>`)}
           </select>` : ''}
           <button class="btn sm" id="br-refresh" type="button">تحديث</button>
         </div>
 
         <div class="grid4">
-          <div class="kpi accent"><span class="lbl2">إجمالي الإيراد</span><span class="val">${money(brTotals.revenue || 0)}</span><span class="sub">${num(brTotals.salesCount || 0)} فاتورة</span></div>
-          <div class="kpi"><span class="lbl2">مجمل الربح</span><span class="val">${money(brTotals.profit || 0)}</span><span class="sub">هامش ${num(brTotals.marginPct || 0)}%</span></div>
-          <div class="kpi"><span class="lbl2">متوسط السلة</span><span class="val">${money(brTotals.avgBasket || 0)}</span><span class="sub">${num(brTotals.devices || 0)} جهاز مقترن</span></div>
+          <div class="kpi accent"><span class="lbl2">إجمالي الإيراد</span><span class="val">${R(money(brTotals.revenue || 0))}</span><span class="sub">${num(brTotals.salesCount || 0)} فاتورة</span></div>
+          <div class="kpi"><span class="lbl2">مجمل الربح</span><span class="val">${R(money(brTotals.profit || 0))}</span><span class="sub">هامش ${num(brTotals.marginPct || 0)}%</span></div>
+          <div class="kpi"><span class="lbl2">متوسط السلة</span><span class="val">${R(money(brTotals.avgBasket || 0))}</span><span class="sub">${num(brTotals.devices || 0)} جهاز مقترن</span></div>
           <div class="kpi ${Number(brTotals.lowStockCount) > 0 ? 'warn' : ''}"><span class="lbl2">نواقص المخزون</span><span class="val">${num(brTotals.lowStockCount || 0)}</span><span class="sub">راكد: ${num(brTotals.deadStockCount || 0)} صنف</span></div>
         </div>
 
-        ${branches.length > 1 ? `<div class="stack" style="gap:6px">
+        ${branches.length > 1 ? H`<div class="stack" style="gap:6px">
           <span class="xs muted" style="font-weight:600">مقارنة إيراد الفروع</span>
           ${branches.map((b) => {
             const pct = Math.max(2, Math.round(((Number(b.revenue) || 0) / maxBranchRev) * 100));
-            return `<div class="row" style="gap:10px;align-items:center">
-              <span class="small" style="min-width:130px;font-weight:600">${esc(b.name)}</span>
+            return H`<div class="row" style="gap:10px;align-items:center">
+              <span class="small" style="min-width:130px;font-weight:600">${b.name}</span>
               <div style="flex:1;height:12px;background:var(--bg-soft, #f1f5f9);border-radius:6px;overflow:hidden"><div style="width:${pct}%;height:100%;background:var(--accent, #059669);border-radius:6px"></div></div>
-              <span class="mono small" style="min-width:110px;text-align:end">${money(b.revenue)}</span>
+              <span class="mono small" style="min-width:110px;text-align:end">${R(money(b.revenue))}</span>
             </div>`;
-          }).join('')}
+          })}
         </div>` : ''}
 
         <div class="table-wrap"><table>
           <thead><tr><th>الفرع</th><th>الفواتير</th><th>الإيراد</th><th>الربح / الهامش</th><th>متوسط السلة</th><th>قيمة المخزون</th><th>نواقص / راكد</th><th>أجهزة</th></tr></thead>
           <tbody>
-            ${displayBranches.map((b) => `<tr>
-              <td><b>${esc(b.name)}</b>${b.code ? ` <span class="xs muted mono">${esc(b.code)}</span>` : ''}</td>
+            ${displayBranches.map((b) => H`<tr>
+              <td><b>${b.name}</b>${b.code ? H` <span class="xs muted mono">${b.code}</span>` : ''}</td>
               <td class="num">${num(b.salesCount)}</td>
-              <td class="num">${money(b.revenue)}</td>
-              <td class="num">${money(b.profit)} <span class="xs muted">(${num(b.marginPct || 0)}%)</span></td>
-              <td class="num">${money(b.avgBasket || 0)}</td>
-              <td class="num">${money(b.inventoryValue)}</td>
+              <td class="num">${R(money(b.revenue))}</td>
+              <td class="num">${R(money(b.profit))} <span class="xs muted">(${num(b.marginPct || 0)}%)</span></td>
+              <td class="num">${R(money(b.avgBasket || 0))}</td>
+              <td class="num">${R(money(b.inventoryValue))}</td>
               <td class="num"><span class="${b.lowStockCount ? 'pill warn' : 'muted'}">${num(b.lowStockCount || 0)}</span> / <span class="xs muted">${num(b.deadStockCount || 0)}</span></td>
               <td class="num">${num(b.devices)}</td>
-            </tr>`).join('')}
+            </tr>`)}
           </tbody>
         </table></div>
 
         <div class="grid2" style="gap:12px">
           <div class="card flat stack" style="gap:8px;padding:12px">
             <h3 style="margin:0;font-size:14px">الأصناف الأعلى إيرادًا</h3>
-            ${topProducts.length ? `<div class="list">${topProducts.map((tp) => `<div><div class="grow"><b>${esc(tp.name)}</b><div class="xs muted">الكمية المباعة: ${num(tp.qty)}</div></div><span class="mono small"><b>${money(tp.revenue)}</b></span></div>`).join('')}</div>` : '<p class="xs muted" style="margin:0">لا توجد مبيعات في الفترة المحددة.</p>'}
+            ${topProducts.length ? H`<div class="list">${topProducts.map((tp) => H`<div><div class="grow"><b>${tp.name}</b><div class="xs muted">الكمية المباعة: ${num(tp.qty)}</div></div><span class="mono small"><b>${R(money(tp.revenue))}</b></span></div>`)}</div>` : R('<p class="xs muted" style="margin:0">لا توجد مبيعات في الفترة المحددة.</p>')}
           </div>
           <div class="card flat stack" style="gap:8px;padding:12px">
             <h3 style="margin:0;font-size:14px">قائمة إعادة الطلب المقترحة</h3>
-            ${reorderItems.length ? `<div class="list">${reorderItems.map((rl) => `<div><div class="grow"><b>${esc(rl.name)}</b><div class="xs muted">${esc(rl.branch || '')} · الرصيد ${num(rl.stock)} من حد ${num(rl.minStock)}</div></div><span class="pill warn">عجز ${num(rl.deficit)}</span></div>`).join('')}</div>` : '<p class="xs muted" style="margin:0">كل الأصناف فوق حد الأمان حاليًا ✓</p>'}
+            ${reorderItems.length ? H`<div class="list">${reorderItems.map((rl) => H`<div><div class="grow"><b>${rl.name}</b><div class="xs muted">${rl.branch || ''} · الرصيد ${num(rl.stock)} من حد ${num(rl.minStock)}</div></div><span class="pill warn">عجز ${num(rl.deficit)}</span></div>`)}</div>` : R('<p class="xs muted" style="margin:0">كل الأصناف فوق حد الأمان حاليًا ✓</p>')}
           </div>
         </div>
       </section>` : ''}
@@ -437,15 +442,15 @@
           <p class="small muted" style="margin:2px 0 0">مثالي لتجربة النظام أو عرضه أمام عميل جديد. سيتم أخذ نسخة احتياطية تلقائية قبل تحميل البيانات التجريبية.</p>
         </div>
         <div class="demo-grid">
-          ${DEMO_PROFILES.map((d) => `<div class="demo-card">
-            <img src="${d.img}" alt="${esc(d.title)}" referrerpolicy="no-referrer" loading="lazy">
-            <b>${esc(d.title)}</b>
-            <p class="xs muted" style="margin:0;flex:1">${esc(d.desc)}</p>
-            <button class="btn sm soft" type="button" data-demo="${d.key}">تحميل نموذج ${esc(d.title)}</button>
-          </div>`).join('')}
+          ${DEMO_PROFILES.map((d) => H`<div class="demo-card">
+            <img src="${d.img}" alt="${d.title}" referrerpolicy="no-referrer" loading="lazy">
+            <b>${d.title}</b>
+            <p class="xs muted" style="margin:0;flex:1">${d.desc}</p>
+            <button class="btn sm soft" type="button" data-demo="${d.key}">تحميل نموذج ${d.title}</button>
+          </div>`)}
         </div>
       </section>
-    </div>`;
+    </div>`);
 
     if ($('#copy-lan-url', main)) {
       $('#copy-lan-url', main).onclick = () => {
@@ -523,9 +528,9 @@
       const out = $('#bk-status', main);
       try {
         const r = await api(`/api/backups/${encodeURIComponent(file)}/verify`, { method: 'POST', body: {} });
-        if (out) out.innerHTML = `<div class="notice good small">النسخة <b>${esc(r.file)}</b> سليمة ✓ · ${num(r.products)} صنف · ${num(r.sales)} فاتورة · ${r.verifiedManifest ? 'بصمة SHA-256 مطابقة' : 'البنية سليمة (بدون manifest قديم)'}</div>`;
+        if (out) setHtml(out, H`<div class="notice good small">النسخة <b>${r.file}</b> سليمة ✓ · ${num(r.products)} صنف · ${num(r.sales)} فاتورة · ${r.verifiedManifest ? 'بصمة SHA-256 مطابقة' : 'البنية سليمة (بدون manifest قديم)'}</div>`);
       } catch (x) {
-        if (out) out.innerHTML = `<div class="notice bad small">${esc(err(x))}</div>`;
+        if (out) setHtml(out, H`<div class="notice bad small">${err(x)}</div>`);
       }
     }));
     $$('[data-bk-restore]', main).forEach((b) => (b.onclick = () => {
@@ -576,20 +581,20 @@
             body: { label, role: f.role.value, warehouseId: f.warehouseId.value },
           });
           const svgMarkup = safeQr(r.qrSvg);
-          $('#sync-token-out', main).innerHTML = `<div class="notice good small stack" style="gap:10px">
+          setHtml($('#sync-token-out', main), H`<div class="notice good small stack" style="gap:10px">
             <div class="row wrap" style="gap:16px;align-items:center">
-              ${svgMarkup ? `<div style="background:#fff;padding:8px;border:1px solid var(--line);border-radius:8px;line-height:0">${svgMarkup}</div>` : ''}
+              ${svgMarkup ? H`<div style="background:#fff;padding:8px;border:1px solid var(--line);border-radius:8px;line-height:0">${R(svgMarkup)}</div>` : ''}
               <div class="stack" style="gap:6px;flex:1;min-width:200px">
                 <b>كود الإقران (صالح لمدة 10 دقائق · استخدام واحد):</b>
-                <div class="mono ltr" style="font-size:28px;font-weight:800;letter-spacing:0.18em;color:var(--ink)">${esc(r.code)}</div>
-                <span class="xs muted">الفرع: <b>${esc(whLabel(r.warehouseId))}</b> · ينتهي في: ${sdt(r.expiresAt)}</span>
+                <div class="mono ltr" style="font-size:28px;font-weight:800;letter-spacing:0.18em;color:var(--ink)">${r.code}</div>
+                <span class="xs muted">الفرع: <b>${whLabel(r.warehouseId)}</b> · ينتهي في: ${sdt(r.expiresAt)}</span>
                 <div class="row wrap" style="gap:6px">
                   <button class="btn xs" type="button" id="copy-pair-code">نسخ الكود</button>
                   <button class="btn xs soft" type="button" id="copy-pair-url">نسخ رابط الإقران</button>
                 </div>
               </div>
             </div>
-          </div>`;
+          </div>`);
           $('#copy-pair-code', main).onclick = () => copyText(String(r.code || ''), 'تم نسخ كود الإقران');
           $('#copy-pair-url', main).onclick = () => copyText(String(r.pairingUrl || ''), 'تم نسخ رابط الإقران');
           toast('تم توليد كود الإقران ورمز QR');
@@ -607,11 +612,11 @@
         const f = e.target;
         try {
           const r = await api('/api/sync/devices', { method: 'POST', body: { label: f.label.value, role: f.role.value, warehouseId: f.warehouseId.value } });
-          $('#sync-token-out', main).innerHTML = `<div class="notice good small stack" style="gap:4px">
+          setHtml($('#sync-token-out', main), H`<div class="notice good small stack" style="gap:4px">
             <b>تم إنشاء رمز الجهاز بنجاح (يُعرض مرة واحدة فقط):</b>
-            <code class="ltr mono" style="word-break:break-all">${esc(r.token)}</code>
-            <span class="xs muted">معرّف الجهاز: <span class="mono">${esc(r.device.id)}</span> · الفرع: <b>${esc(whLabel(r.device.warehouseId))}</b> · أرسله في الترويسة <span class="mono">X-Sync-Device-Token</span></span>
-          </div>`;
+            <code class="ltr mono" style="word-break:break-all">${r.token}</code>
+            <span class="xs muted">معرّف الجهاز: <span class="mono">${r.device.id}</span> · الفرع: <b>${whLabel(r.device.warehouseId)}</b> · أرسله في الترويسة <span class="mono">X-Sync-Device-Token</span></span>
+          </div>`);
           toast('تم ربط جهاز الكاشير بنجاح');
         } catch (x) { toast(err(x)); }
       };
@@ -646,15 +651,15 @@
         const btn = e.currentTarget;
         const out = $('#cl-diag-out', main);
         btn.disabled = true;
-        out.innerHTML = '<div class="notice small">جاري فحص القراءة والكتابة والاستعلام على قاعدة Firestore الحقيقية…</div>';
+        setHtml(out, R('<div class="notice small">جاري فحص القراءة والكتابة والاستعلام على قاعدة Firestore الحقيقية…</div>'));
         try {
           const r = await window.DKCloud.runDiagnostics();
-          out.innerHTML = `<div class="notice ${r.ok ? 'good' : 'warn'} small stack" style="gap:4px">
-            <b>نتيجة الفحص الحي (${esc(r.projectId)} / ${esc(r.databaseId)}): ${r.ok ? 'نجح بالكامل ✓' : 'توجد خطوة فشلت'}</b>
-            ${(r.steps || []).map((st) => `<div>${st.ok ? '✓' : '×'} <b>${esc(st.step)}:</b> ${esc(st.detail)}</div>`).join('')}
-          </div>`;
+          setHtml(out, H`<div class="notice ${r.ok ? 'good' : 'warn'} small stack" style="gap:4px">
+            <b>نتيجة الفحص الحي (${r.projectId} / ${r.databaseId}): ${r.ok ? 'نجح بالكامل ✓' : 'توجد خطوة فشلت'}</b>
+            ${(r.steps || []).map((st) => H`<div>${st.ok ? '✓' : '×'} <b>${st.step}:</b> ${st.detail}</div>`)}
+          </div>`);
         } catch (x) {
-          out.innerHTML = `<div class="notice bad small">${esc(err(x))}</div>`;
+          setHtml(out, H`<div class="notice bad small">${err(x)}</div>`);
         } finally {
           btn.disabled = false;
         }
@@ -673,7 +678,7 @@
           const written = Number(r.writtenCount) || 0;
           toast(`تمت المزامنة: كُتب ${written} سجل · تخطي ${skipped} غير متغير`);
           const deltaEl = $('#cl-delta-out', main);
-          if (deltaEl) deltaEl.innerHTML = `<div class="notice good small">المزامنة التفاضلية: تم رفع <b>${num(written)}</b> سجل معدّل/جديد وتخطي <b>${num(skipped)}</b> سجل مطابق لتوفير حصة الكتابة.</div>`;
+          if (deltaEl) setHtml(deltaEl, H`<div class="notice good small">المزامنة التفاضلية: تم رفع <b>${num(written)}</b> سجل معدّل/جديد وتخطي <b>${num(skipped)}</b> سجل مطابق لتوفير حصة الكتابة.</div>`);
           P.cloud(main);
         } catch (x) {
           $('#cl-err', main).textContent = err(x);

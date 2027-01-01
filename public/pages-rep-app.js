@@ -4,6 +4,9 @@
   const DK = () => window.DK;
   const api = (...a) => DK().api(...a);
   const esc = (s) => DK().esc(s);
+  const H = (...a) => (DK().html || window.safeHtml)(...a);
+  const R = (s) => (DK().raw || window.rawHtml)(s);
+  const setHtml = (el, val) => (DK().setHtml || window.DK_SAFE.setHtml)(el, val);
   const num = (n) => DK().num(n);
   const money = (n) => DK().money(n);
   const toast = (m) => DK().toast(m);
@@ -297,14 +300,14 @@
           lastMockBlocked = Boolean(state.rep.mockLocationLocked);
           toast('وضع الأوفلاين: تعمل الآن بآخر بيانات محلية محفوظة');
         } else {
-          main.innerHTML = `<div class="page"><div class="card empty">
+          setHtml(main, H`<div class="page"><div class="card empty">
             <b>تعذر فتح تطبيق المندوبة</b>
-            <p class="small muted">${esc(err.message)}</p>
+            <p class="small muted">${err.message}</p>
             <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">
               <button class="btn primary" type="button" id="openPairOnErr">ربط جهاز جديد بـ QR</button>
-              ${DK().owner() ? '<a class="btn" href="#reps">اذهب لإضافة مندوب أولًا</a>' : ''}
+              ${DK().owner() ? R('<a class="btn" href="#reps">اذهب لإضافة مندوب أولًا</a>') : ''}
             </div>
-          </div></div>`;
+          </div></div>`);
           const pb = main.querySelector('#openPairOnErr');
           if (pb) pb.onclick = () => openPairingDialog(async () => { const ok = await loadData(); if (ok) paint(); });
           return false;
@@ -477,16 +480,16 @@
         const row = document.createElement('div');
         row.className = 'row';
         row.style.gap = '6px';
-        row.innerHTML = `<select data-sr-pid style="flex:2">${catalog.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (متاح: ${num(p.vanStock)})</option>`).join('')}</select>
+        setHtml(row, H`<select data-sr-pid style="flex:2">${catalog.map((p) => H`<option value="${p.id}">${p.name} (متاح: ${num(p.vanStock)})</option>`)}</select>
           <select data-sr-unit style="flex:1"></select>
           <input data-sr-qty type="number" step="0.001" min="0.001" value="1" style="width:80px">
-          <button class="btn xs danger" type="button" data-rm>×</button>`;
+          <button class="btn xs danger" type="button" data-rm>×</button>`);
         const pidSel = row.querySelector('[data-sr-pid]');
         const unitSel = row.querySelector('[data-sr-unit]');
         const syncUnits = () => {
           const prod = catalog.find((x) => x.id === pidSel.value);
           const opts = prod ? [{ name: prod.unit }, ...(prod.unitConversions || [])] : [{ name: 'قطعة' }];
-          unitSel.innerHTML = opts.map((u) => `<option value="${esc(u.name)}">${esc(u.name)}</option>`).join('');
+          setHtml(unitSel, H`${opts.map((u) => H`<option value="${u.name}">${u.name}</option>`)}`);
         };
         pidSel.onchange = syncUnits;
         row.querySelector('[data-rm]').onclick = () => row.remove();
@@ -538,7 +541,7 @@
       const syncU = () => {
         const pr = catalog.find((x) => x.id === d.querySelector('#retPid').value);
         const opts = pr ? [{ name: pr.unit }, ...(pr.unitConversions || [])] : [{ name: 'قطعة' }];
-        d.querySelector('#retUnit').innerHTML = opts.map((u) => `<option value="${esc(u.name)}">${esc(u.name)}</option>`).join('');
+        setHtml(d.querySelector('#retUnit'), H`${opts.map((u) => H`<option value="${u.name}">${u.name}</option>`)}`);
       };
       d.querySelector('#retPid').onchange = syncU;
       syncU();
@@ -589,24 +592,24 @@
       const dailyTarget = Number(rep.dailyTarget || 0);
       const targetPct = dailyTarget > 0 ? Math.min(100, Math.round((Number(m.salesTotal || 0) / dailyTarget) * 100)) : 0;
 
-      main.innerHTML = `<div class="page rpa-wrap">
-        ${hasUpdate ? `<div class="rpa-upd">
-          <span style="flex:1">يتوفر تحديث جديد للتطبيق (نسخة ${esc(rel.latestVersion || rel.buildCode)})${rel.notes ? ' — ' + esc(rel.notes) : ''}</span>
-          ${rel.downloadUrl ? `<a class="btn sm primary" href="${esc((window.safeUrl || ((x) => x))(rel.downloadUrl))}" target="_blank" rel="noopener">تحديث الآن</a>` : ''}
+      setHtml(main, H`<div class="page rpa-wrap">
+        ${hasUpdate ? H`<div class="rpa-upd">
+          <span style="flex:1">يتوفر تحديث جديد للتطبيق (نسخة ${rel.latestVersion || rel.buildCode})${rel.notes ? ' — ' + rel.notes : ''}</span>
+          ${rel.downloadUrl ? H`<a class="btn sm primary" href="${(window.safeUrl || ((x) => x))(rel.downloadUrl)}" target="_blank" rel="noopener">تحديث الآن</a>` : ''}
         </div>` : ''}
 
-        ${isMockBlocked ? `<div class="rpa-bad">
+        ${isMockBlocked ? R(`<div class="rpa-bad">
           <span style="flex:1"><b>تم إيقاف البيع مؤقتًا:</b> تم اكتشاف موقع وهمي (Fake GPS) على جهازك وإبلاغ صاحب المحل. أوقفي تطبيق الموقع الوهمي ثم اضغطي إعادة الفحص.</span>
           <button class="btn sm" type="button" id="recheckGpsBtn">إعادة فحص الموقع</button>
-        </div>` : ''}
+        </div>`) : ''}
 
         <div class="rpa-head">
           <div>
-            <b style="font-size:15.5px">${esc(rep.name)}</b>
-            <div class="rpa-meta">${state.activeShift ? `<span class="rpa-shift-on">يوم العمل جارٍ منذ ${hm(state.activeShift.startedAt)}</span>` : 'خارج يوم العمل'} · ${navigator.onLine ? 'متصل' : 'أوفلاين'}</div>
+            <b style="font-size:15.5px">${rep.name}</b>
+            <div class="rpa-meta">${state.activeShift ? H`<span class="rpa-shift-on">يوم العمل جارٍ منذ ${hm(state.activeShift.startedAt)}</span>` : 'خارج يوم العمل'} · ${navigator.onLine ? 'متصل' : 'أوفلاين'}</div>
           </div>
           <span class="spacer"></span>
-          ${state.allReps?.length > 1 ? `<select id="switchRepSel" style="min-height:38px">${state.allReps.map((r) => `<option value="${esc(r.id)}" ${r.id === rep.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>` : ''}
+          ${state.allReps?.length > 1 ? H`<select id="switchRepSel" style="min-height:38px">${state.allReps.map((r) => H`<option value="${r.id}" ${r.id === rep.id ? 'selected' : ''}>${r.name}</option>`)}</select>` : ''}
           <button class="btn sm ${state.activeShift ? '' : 'primary'}" type="button" id="shiftToggleBtn" style="min-height:40px">${state.activeShift ? 'أنهي اليوم' : 'ابدأ اليوم'}</button>
           <button class="rpa-sos-btn" type="button" id="sosBtn">طوارئ</button>
           <button class="btn sm" type="button" id="repRefreshBtn" style="min-height:40px">تحديث</button>
@@ -621,7 +624,7 @@
         </nav>
 
         <div id="rpaBody"></div>
-      </div>`;
+      </div>`);
 
       const sw = main.querySelector('#switchRepSel');
       if (sw) sw.onchange = async () => { selectedRepId = sw.value; cart = []; await loadData(selectedRepId); paint(); };
@@ -644,62 +647,62 @@
         const filtered = catalog.filter((p) => !searchTerm || p.name.includes(searchTerm) || (p.barcode || '').includes(searchTerm) || (p.sku || '').includes(searchTerm));
         const pendingCredits = (state.creditRequests || []).filter((c) => c.status === 'pending');
 
-        body.innerHTML = `<div class="stack" style="gap:10px">
+        setHtml(body, H`<div class="stack" style="gap:10px">
           <div class="rpa-goal">
             <div class="row" style="font-size:13px">
-              <span>مبيعات اليوم: <b class="mono">${num(m.salesTotal)}</b> ${dailyTarget > 0 ? `/ الهدف <span class="mono">${num(dailyTarget)}</span> (${num(targetPct)}%)` : esc(cur())}</span>
+              <span>مبيعات اليوم: <b class="mono">${num(m.salesTotal)}</b> ${dailyTarget > 0 ? H`/ الهدف <span class="mono">${num(dailyTarget)}</span> (${num(targetPct)}%)` : cur()}</span>
               <span class="spacer"></span>
-              <span>عمولتك: <b class="mono" style="color:var(--accent,#059669)">${num(m.commissionDue)} ${esc(cur())}</b></span>
+              <span>عمولتك: <b class="mono" style="color:var(--accent,#059669)">${num(m.commissionDue)} ${cur()}</b></span>
             </div>
-            ${dailyTarget > 0 ? `<div class="rpa-goal-bar"><b style="width:${targetPct}%"></b></div>` : ''}
+            ${dailyTarget > 0 ? H`<div class="rpa-goal-bar"><b style="width:${targetPct}%"></b></div>` : ''}
           </div>
 
-          ${pendingCredits.length ? `<div class="rpa-warn">لديك <b>${num(pendingCredits.length)}</b> طلب بيع آجل بانتظار موافقة صاحب المحل.</div>` : ''}
+          ${pendingCredits.length ? H`<div class="rpa-warn">لديك <b>${num(pendingCredits.length)}</b> طلب بيع آجل بانتظار موافقة صاحب المحل.</div>` : ''}
 
           <div class="rpa-sell-layout">
             <div class="stack" style="gap:10px">
               <div class="rpa-search-row">
-                <input id="repSearch" placeholder="ابحث باسم الصنف أو الباركود..." value="${esc(searchTerm)}">
-                ${searchTerm ? '<button class="btn sm rpa-row-btn" type="button" id="clearRepSearch">مسح</button>' : ''}
+                <input id="repSearch" placeholder="ابحث باسم الصنف أو الباركود..." value="${searchTerm}">
+                ${searchTerm ? R('<button class="btn sm rpa-row-btn" type="button" id="clearRepSearch">مسح</button>') : ''}
                 <button class="btn sm rpa-row-btn" type="button" id="scanBcBtn">مسح باركود</button>
               </div>
-              ${filtered.length ? `<div class="rpa-grid">${filtered.slice(0, 40).map((p) => `<div class="rpa-card">
-                <div class="row"><b>${esc(p.name)}</b><span class="spacer"></span><b class="mono">${num(p.price)}</b></div>
-                <div class="rpa-meta">المتاح بعهدتك: <b class="mono">${num(p.vanStock)}</b> ${esc(p.unit)}</div>
+              ${filtered.length ? H`<div class="rpa-grid">${filtered.slice(0, 40).map((p) => H`<div class="rpa-card">
+                <div class="row"><b>${p.name}</b><span class="spacer"></span><b class="mono">${num(p.price)}</b></div>
+                <div class="rpa-meta">المتاح بعهدتك: <b class="mono">${num(p.vanStock)}</b> ${p.unit}</div>
                 <div class="row" style="gap:6px;flex-wrap:wrap">
-                  <button class="btn sm primary rpa-row-btn" type="button" data-add-p="${esc(p.id)}" data-add-u="" ${p.vanStock <= 0 ? 'disabled' : ''}>+ ${esc(p.unit)}</button>
-                  ${(p.unitConversions || []).map((u) => `<button class="btn sm rpa-row-btn" type="button" data-add-p="${esc(p.id)}" data-add-u="${esc(u.name)}" ${p.vanStock < u.factor ? 'disabled' : ''}>+ ${esc(u.name)} (${num(u.price)})</button>`).join('')}
+                  <button class="btn sm primary rpa-row-btn" type="button" data-add-p="${p.id}" data-add-u="" ${p.vanStock <= 0 ? 'disabled' : ''}>+ ${p.unit}</button>
+                  ${(p.unitConversions || []).map((u) => H`<button class="btn sm rpa-row-btn" type="button" data-add-p="${p.id}" data-add-u="${u.name}" ${p.vanStock < u.factor ? 'disabled' : ''}>+ ${u.name} (${num(u.price)})</button>`)}
                 </div>
-              </div>`).join('')}</div>` : `<div class="card empty">
+              </div>`)}</div>` : H`<div class="card empty">
                 <b>${catalog.length ? 'لا توجد أصناف مطابقة للبحث' : 'لا توجد أصناف متاحة بعهدتك حاليًا'}</b>
                 <p class="small muted">${catalog.length ? 'جرّب اسمًا أو باركودًا مختلفًا أو امسح مربع البحث.' : 'يمكنك طلب بضاعة من تبويب «الطلبات» ليعتمدها صاحب المحل.'}</p>
-                ${searchTerm ? '<button class="btn sm" type="button" id="emptyClearSearch">إظهار كل الأصناف</button>' : ''}
+                ${searchTerm ? R('<button class="btn sm" type="button" id="emptyClearSearch">إظهار كل الأصناف</button>') : ''}
               </div>`}
             </div>
 
             <div class="card stack" style="gap:10px;margin-top:10px">
               <h3 style="margin:0">فاتورة البيع</h3>
-              <label class="field">العميل<select id="sellCustSel"><option value="">عميل نقدي عابر</option>${custs.map((c) => `<option value="${esc(c.id)}" ${c.id === selectedCustomerId ? 'selected' : ''}>${esc(c.name)} (رصيد: ${num(c.balance)}${c.assigned === false ? ' · خارج الخط' : ''})</option>`).join('')}</select></label>
-              ${cart.length ? cart.map((l, i) => `<div class="rpa-cart-line">
-                <div><b>${esc(l.name)}</b><div class="rpa-meta">${esc(l.unit)} × <span class="mono">${num(l.price)}</span></div></div>
+              <label class="field">العميل<select id="sellCustSel"><option value="">عميل نقدي عابر</option>${custs.map((c) => H`<option value="${c.id}" ${c.id === selectedCustomerId ? 'selected' : ''}>${c.name} (رصيد: ${num(c.balance)}${c.assigned === false ? ' · خارج الخط' : ''})</option>`)}</select></label>
+              ${cart.length ? cart.map((l, i) => H`<div class="rpa-cart-line">
+                <div><b>${l.name}</b><div class="rpa-meta">${l.unit} × <span class="mono">${num(l.price)}</span></div></div>
                 <div class="row" style="gap:4px">
-                  <input type="number" step="0.5" min="0.1" value="${esc(l.qty)}" data-cart-q="${i}" style="width:68px;min-height:40px">
+                  <input type="number" step="0.5" min="0.1" value="${l.qty}" data-cart-q="${i}" style="width:68px;min-height:40px">
                   <button class="btn xs danger" type="button" data-cart-rm="${i}" style="min-height:40px">×</button>
                 </div>
-              </div>`).join('') : '<p class="rpa-meta">اختر أصنافًا من القائمة لإضافتها للفاتورة.</p>'}
+              </div>`) : R('<p class="rpa-meta">اختر أصنافًا من القائمة لإضافتها للفاتورة.</p>')}
               <div class="grid2" style="gap:8px">
-                <label class="field">الخصم (بحد ${num(rep.maxDiscountPercent)}%)<input id="sellDisc" type="number" step="0.01" min="0" value="${esc(discountVal)}"></label>
+                <label class="field">الخصم (بحد ${num(rep.maxDiscountPercent)}%)<input id="sellDisc" type="number" step="0.01" min="0" value="${discountVal}"></label>
                 <label class="field">طريقة الدفع<select id="sellMethod"><option value="cash" ${payMethod === 'cash' ? 'selected' : ''}>نقدي</option><option value="wallet" ${payMethod === 'wallet' ? 'selected' : ''}>محفظة / تحويل</option><option value="credit" ${payMethod === 'credit' ? 'selected' : ''}>آجل (بموافقة المالك)</option></select></label>
               </div>
-              ${payMethod === 'credit' ? `<label class="field">المدفوع مقدمًا (اختياري)<input id="sellPaid" type="number" step="0.01" min="0" value="${esc(paidVal)}" placeholder="0"></label>` : ''}
-              ${discPct > rep.maxDiscountPercent ? `<div class="rpa-warn">الخصم (${discPct}%) أعلى من الحد المسموح لك (${rep.maxDiscountPercent}%)</div>` : ''}
-              ${needsCreditApproval ? `<div class="rpa-warn">البيع الآجل سيُرسل لصاحب المحل للاعتماد قبل إصدار الفاتورة.</div>` : ''}
-              ${showCreditWarn ? `<div class="rpa-warn">تنبيه ائتماني: سيتجاوز العميل حد الائتمان (${num(selectedCust.creditLimit)}).</div>` : ''}
-              <div class="row" style="font-size:16px"><b>الإجمالي</b><span class="spacer"></span><b class="mono">${money(total)}</b></div>
+              ${payMethod === 'credit' ? H`<label class="field">المدفوع مقدمًا (اختياري)<input id="sellPaid" type="number" step="0.01" min="0" value="${paidVal}" placeholder="0"></label>` : ''}
+              ${discPct > rep.maxDiscountPercent ? H`<div class="rpa-warn">الخصم (${discPct}%) أعلى من الحد المسموح لك (${rep.maxDiscountPercent}%)</div>` : ''}
+              ${needsCreditApproval ? R('<div class="rpa-warn">البيع الآجل سيُرسل لصاحب المحل للاعتماد قبل إصدار الفاتورة.</div>') : ''}
+              ${showCreditWarn ? H`<div class="rpa-warn">تنبيه ائتماني: سيتجاوز العميل حد الائتمان (${num(selectedCust.creditLimit)}).</div>` : ''}
+              <div class="row" style="font-size:16px"><b>الإجمالي</b><span class="spacer"></span><b class="mono">${R(money(total))}</b></div>
               <button class="btn primary rpa-row-btn" type="button" id="repCheckoutBtn" ${!cart.length || discPct > rep.maxDiscountPercent || isMockBlocked ? 'disabled' : ''}>${needsCreditApproval ? 'إرسال طلب البيع الآجل للمالك' : 'تأكيد البيع وإصدار الفاتورة'}</button>
             </div>
           </div>
-        </div>`;
+        </div>`);
 
         const searchEl = body.querySelector('#repSearch');
         searchEl.oninput = (e) => {
@@ -780,26 +783,26 @@
         const visitedSet = new Set((state.todayVisits || []).map((v) => v.partyId));
         const routeCusts = custs.filter((c) => c.assigned !== false);
         const otherCusts = custs.filter((c) => c.assigned === false);
-        const renderCustCard = (c) => `<div class="rpa-card">
-            <div class="row"><b>${esc(c.name)}</b><span class="spacer"></span><span class="rpa-meta">${visitedSet.has(c.id) ? 'تمت زيارته اليوم' : (c.assigned === false ? 'خارج خط السير' : 'لم يُزر بعد')}</span></div>
-            <div class="rpa-meta">${esc(c.phone || 'بدون هاتف')}${c.address ? ' · ' + esc(c.address) : ''}</div>
-            <div class="rpa-meta">المديونية: <b class="mono">${num(c.balance)}</b>${c.creditLimit > 0 ? ` · حد الائتمان: <span class="mono">${num(c.creditLimit)}</span>` : ''}</div>
+        const renderCustCard = (c) => H`<div class="rpa-card">
+            <div class="row"><b>${c.name}</b><span class="spacer"></span><span class="rpa-meta">${visitedSet.has(c.id) ? 'تمت زيارته اليوم' : (c.assigned === false ? 'خارج خط السير' : 'لم يُزر بعد')}</span></div>
+            <div class="rpa-meta">${c.phone || 'بدون هاتف'}${c.address ? ' · ' + c.address : ''}</div>
+            <div class="rpa-meta">المديونية: <b class="mono">${num(c.balance)}</b>${c.creditLimit > 0 ? H` · حد الائتمان: <span class="mono">${num(c.creditLimit)}</span>` : ''}</div>
             <div class="row" style="gap:6px;flex-wrap:wrap">
-              <button class="btn sm primary rpa-row-btn" type="button" data-sell-c="${esc(c.id)}">بيع</button>
-              <button class="btn sm rpa-row-btn" type="button" data-col-c="${esc(c.id)}">تحصيل</button>
-              <button class="btn sm rpa-row-btn" type="button" data-ret-c="${esc(c.id)}">مرتجع</button>
-              <button class="btn sm rpa-row-btn" type="button" data-ns-c="${esc(c.id)}">عدم بيع</button>
+              <button class="btn sm primary rpa-row-btn" type="button" data-sell-c="${c.id}">بيع</button>
+              <button class="btn sm rpa-row-btn" type="button" data-col-c="${c.id}">تحصيل</button>
+              <button class="btn sm rpa-row-btn" type="button" data-ret-c="${c.id}">مرتجع</button>
+              <button class="btn sm rpa-row-btn" type="button" data-ns-c="${c.id}">عدم بيع</button>
             </div>
           </div>`;
-        body.innerHTML = `<div class="stack" style="gap:10px">
+        setHtml(body, H`<div class="stack" style="gap:10px">
           <div class="row" style="align-items:center"><h3 style="margin:0">عملاء خط السير (${num(routeCusts.length)})</h3><span class="spacer"></span><button class="btn primary sm rpa-row-btn" type="button" id="repNewCustBtn">+ عميل جديد</button></div>
           ${routeCusts.length
-            ? `<div class="rpa-grid">${routeCusts.map(renderCustCard).join('')}</div>`
+            ? H`<div class="rpa-grid">${routeCusts.map(renderCustCard)}</div>`
             : (otherCusts.length
-              ? '<div class="rpa-meta">لا يوجد عملاء مخصصون لخط سيرك بعد — يمكنك البيع لأي عميل بالأسفل أو إضافة عميل جديد.</div>'
-              : '<div class="card empty"><b>لا يوجد عملاء بعد.</b><button class="btn primary" type="button" id="emptyNewCust">+ أضف أول عميل</button></div>')}
-          ${otherCusts.length ? `<h3 style="margin:8px 0 0">عملاء آخرون متاحون للبيع (${num(otherCusts.length)})</h3><div class="rpa-grid">${otherCusts.map(renderCustCard).join('')}</div>` : ''}
-        </div>`;
+              ? R('<div class="rpa-meta">لا يوجد عملاء مخصصون لخط سيرك بعد — يمكنك البيع لأي عميل بالأسفل أو إضافة عميل جديد.</div>')
+              : R('<div class="card empty"><b>لا يوجد عملاء بعد.</b><button class="btn primary" type="button" id="emptyNewCust">+ أضف أول عميل</button></div>'))}
+          ${otherCusts.length ? H`<h3 style="margin:8px 0 0">عملاء آخرون متاحون للبيع (${num(otherCusts.length)})</h3><div class="rpa-grid">${otherCusts.map(renderCustCard)}</div>` : ''}
+        </div>`);
         body.querySelector('#repNewCustBtn').onclick = openAddCustomerModal;
         const ec = body.querySelector('#emptyNewCust'); if (ec) ec.onclick = openAddCustomerModal;
         body.querySelectorAll('[data-sell-c]').forEach((b) => (b.onclick = () => { selectedCustomerId = b.dataset.sellC; activeTab = 'sell'; paint(); }));
@@ -808,42 +811,42 @@
         body.querySelectorAll('[data-ns-c]').forEach((b) => (b.onclick = () => openNoSaleModal(custs.find((x) => x.id === b.dataset.nsC))));
       } else if (activeTab === 'stock') {
         const items = state.inventory || [];
-        body.innerHTML = `<div class="stack" style="gap:12px">
+        setHtml(body, H`<div class="stack" style="gap:12px">
           <div class="row" style="gap:8px;flex-wrap:wrap">
             <button class="btn primary sm rpa-row-btn" type="button" id="reqStockBtn">+ طلب بضاعة من المخزن</button>
             <button class="btn sm rpa-row-btn" type="button" id="trRepBtn">تحويل لمندوبة أخرى</button>
             <button class="btn sm rpa-row-btn" type="button" id="retCustBtn">مرتجع عميل</button>
           </div>
-          ${items.length ? `<div class="rpa-grid">${items.map((it) => `<div class="rpa-card">
-            <div class="row"><b>${esc(it.name)}</b><span class="spacer"></span><b class="mono">${num(it.remainingGood)} ${esc(it.unit)}</b></div>
+          ${items.length ? H`<div class="rpa-grid">${items.map((it) => H`<div class="rpa-card">
+            <div class="row"><b>${it.name}</b><span class="spacer"></span><b class="mono">${num(it.remainingGood)} ${it.unit}</b></div>
             <div class="rpa-meta">مستلم: ${num(it.received)} · مباع: ${num(it.sold)} · مرتجع سليم: ${num(it.returnedGood)} · تالف: ${num(it.remainingDamaged)}</div>
-          </div>`).join('')}</div>` : '<div class="card empty"><b>لا توجد بضاعة بعهدتك حاليًا.</b></div>'}
+          </div>`)}</div>` : R('<div class="card empty"><b>لا توجد بضاعة بعهدتك حاليًا.</b></div>')}
           <div class="card stack" style="gap:6px">
             <h3 style="margin:0">آخر طلبات البضاعة</h3>
-            ${(state.requests || []).length ? (state.requests || []).slice(0, 8).map((r) => `<div class="rpa-meta">#${num(r.no)} · ${r.status === 'requested' ? 'بانتظار موافقة المالك' : r.status === 'received' ? 'معتمد ومستلم' : 'مرفوض'} · ${r.items.map((x) => `${esc(x.name)} (${num(x.qty)} ${esc(x.unit)})`).join('، ')}</div>`).join('') : '<div class="rpa-meta">لا توجد طلبات.</div>'}
+            ${(state.requests || []).length ? (state.requests || []).slice(0, 8).map((r) => H`<div class="rpa-meta">#${num(r.no)} · ${r.status === 'requested' ? 'بانتظار موافقة المالك' : r.status === 'received' ? 'معتمد ومستلم' : 'مرفوض'} · ${r.items.map((x, idx) => H`${idx ? '، ' : ''}${x.name} (${num(x.qty)} ${x.unit})`)}</div>`) : R('<div class="rpa-meta">لا توجد طلبات.</div>')}
           </div>
-        </div>`;
+        </div>`);
         body.querySelector('#reqStockBtn').onclick = () => openStockRequestModal(false);
         body.querySelector('#trRepBtn').onclick = () => openStockRequestModal(true);
         body.querySelector('#retCustBtn').onclick = () => openReturnModal('');
       } else if (activeTab === 'expenses') {
         const kinds = state.expenseKinds || [];
         const exps = state.expenses || [];
-        body.innerHTML = `<div class="stack" style="gap:12px">
+        setHtml(body, H`<div class="stack" style="gap:12px">
           <form id="repExpForm" class="card stack" style="gap:10px;max-width:540px">
             <h3 style="margin:0">تسجيل مصروف طريق</h3>
             <div class="grid2" style="gap:8px">
-              <label class="field">النوع<select name="kind">${kinds.map((k) => `<option value="${esc(k.key)}">${esc(k.label)}</option>`).join('')}</select></label>
-              <label class="field">المبلغ (${esc(cur())})<input name="amount" type="number" step="0.01" min="0.01" required></label>
+              <label class="field">النوع<select name="kind">${kinds.map((k) => H`<option value="${k.key}">${k.label}</option>`)}</select></label>
+              <label class="field">المبلغ (${cur()})<input name="amount" type="number" step="0.01" min="0.01" required></label>
             </div>
             <label class="field">ملاحظة / تفاصيل<input name="note" maxlength="200" placeholder="مثال: مواصلات أو مصروف طريق"></label>
             <button class="btn primary rpa-row-btn" type="submit">حفظ المصروف (يُخصم عند التسوية)</button>
           </form>
           <div class="card stack" style="gap:8px">
-            <h3 style="margin:0">مصروفات الفترة الحالية (${money(m.expensesTotal)})</h3>
-            ${exps.length ? exps.map((ex) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(ex.kindLabel)}</b> <span class="rpa-meta">${esc(ex.note || '')}</span></span><span class="spacer"></span><b class="mono">${num(ex.amount)}</b></div>`).join('') : '<div class="rpa-meta">لا توجد مصروفات مسجلة في هذه الفترة.</div>'}
+            <h3 style="margin:0">مصروفات الفترة الحالية (${R(money(m.expensesTotal))})</h3>
+            ${exps.length ? exps.map((ex) => H`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${ex.kindLabel}</b> <span class="rpa-meta">${ex.note || ''}</span></span><span class="spacer"></span><b class="mono">${num(ex.amount)}</b></div>`) : R('<div class="rpa-meta">لا توجد مصروفات مسجلة في هذه الفترة.</div>')}
           </div>
-        </div>`;
+        </div>`);
         body.querySelector('#repExpForm').onsubmit = async (e) => {
           e.preventDefault();
           const f = e.currentTarget;
@@ -857,37 +860,37 @@
       } else if (activeTab === 'summary') {
         const sales = state.recentSales || [];
         const credits = state.creditRequests || [];
-        body.innerHTML = `<div class="stack" style="gap:12px">
+        setHtml(body, H`<div class="stack" style="gap:12px">
           <div class="grid2" style="gap:10px">
-            <div class="kpi"><small>مبيعات اليوم (${num(m.invoicesCount)} فاتورة)</small><b class="mono">${money(m.salesTotal)}</b></div>
-            <div class="kpi"><small>التحصيل النقدي الفعلي</small><b class="mono">${money(m.actualCashCollected)}</b></div>
-            <div class="kpi"><small>مصروفات الطريق</small><b class="mono">${money(m.expensesTotal)}</b></div>
-            <div class="kpi"><small>الكاش المطلوب توريده</small><b class="mono">${money(m.expectedCash)}</b></div>
-            <div class="kpi"><small>عمولتك المتوقعة (${num(m.commissionRate)}%)</small><b class="mono">${money(m.commissionDue)}</b></div>
-            <div class="kpi"><small>رصيد الفروقات المرحلة</small><b class="mono">${money(rep.cashVarianceBalance || 0)}</b></div>
+            <div class="kpi"><small>مبيعات اليوم (${num(m.invoicesCount)} فاتورة)</small><b class="mono">${R(money(m.salesTotal))}</b></div>
+            <div class="kpi"><small>التحصيل النقدي الفعلي</small><b class="mono">${R(money(m.actualCashCollected))}</b></div>
+            <div class="kpi"><small>مصروفات الطريق</small><b class="mono">${R(money(m.expensesTotal))}</b></div>
+            <div class="kpi"><small>الكاش المطلوب توريده</small><b class="mono">${R(money(m.expectedCash))}</b></div>
+            <div class="kpi"><small>عمولتك المتوقعة (${num(m.commissionRate)}%)</small><b class="mono">${R(money(m.commissionDue))}</b></div>
+            <div class="kpi"><small>رصيد الفروقات المرحلة</small><b class="mono">${R(money(rep.cashVarianceBalance || 0))}</b></div>
           </div>
-          ${credits.length ? `<div class="card stack" style="gap:6px">
+          ${credits.length ? H`<div class="card stack" style="gap:6px">
             <h3 style="margin:0">طلبات البيع الآجل</h3>
-            ${credits.slice(0, 10).map((cr) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line);gap:6px">
-              <span><b>${esc(cr.partyName || 'عميل')}</b> · <span class="mono">${num(cr.creditAmount)}</span> ${esc(cur())}</span>
+            ${credits.slice(0, 10).map((cr) => H`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line);gap:6px">
+              <span><b>${cr.partyName || 'عميل'}</b> · <span class="mono">${num(cr.creditAmount)}</span> ${cur()}</span>
               <span class="spacer"></span>
               <span class="rpa-meta">${cr.status === 'pending' ? 'بانتظار الموافقة' : cr.status === 'approved' ? 'معتمد' : 'مرفوض'}</span>
-            </div>`).join('')}
+            </div>`)}
           </div>` : ''}
           <div class="card stack" style="gap:8px">
             <h3 style="margin:0">آخر فواتيرك</h3>
-            ${sales.length ? sales.slice(0, 15).map((s) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line);gap:6px">
-              <div><b>#${num(s.no)}</b> <span class="rpa-meta">${esc(s.customer || 'نقدي')} · ${num(s.total)} ${esc(cur())}</span></div>
+            ${sales.length ? sales.slice(0, 15).map((s) => H`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line);gap:6px">
+              <div><b>#${num(s.no)}</b> <span class="rpa-meta">${s.customer || 'نقدي'} · ${num(s.total)} ${cur()}</span></div>
               <span class="spacer"></span>
-              <button class="btn xs" type="button" data-reprint="${esc(s.id)}">طباعة / واتساب</button>
-            </div>`).join('') : '<div class="rpa-meta">لا توجد فواتير بعد.</div>'}
+              <button class="btn xs" type="button" data-reprint="${s.id}">طباعة / واتساب</button>
+            </div>`) : R('<div class="rpa-meta">لا توجد فواتير بعد.</div>')}
           </div>
           <div class="card row" style="align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="small muted">الجهاز: ${esc(rep.boundDeviceLabel || 'متصفح / غير مربوط')}</span>
+            <span class="small muted">الجهاز: ${rep.boundDeviceLabel || 'متصفح / غير مربوط'}</span>
             <span class="spacer"></span>
             <button class="btn sm" type="button" id="pairDeviceBtn">ربط جهاز بـ QR</button>
           </div>
-        </div>`;
+        </div>`);
         body.querySelectorAll('[data-reprint]').forEach((b) => (b.onclick = () => {
           const s = sales.find((x) => x.id === b.dataset.reprint);
           const c = custs.find((x) => x.name === s?.customer);

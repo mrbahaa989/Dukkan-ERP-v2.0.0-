@@ -4,6 +4,17 @@ All notable changes to **Dukkan ERP** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] — 2027-01-01
+
+### Added
+- **Storefront account module**: Extracted customer account modal logic (auth, orders, addresses, profile) into `public/store-account.js` using 100% `safeHtml` / `DK_SAFE.setHtml`, automatically bundled by `scripts/build-assets.mjs`.
+- **CSV & rep-sales backend modules**: Extracted CSV parsing and product CSV preview/import handlers into `src/routes-sales-csv.js` (re-exporting `parseCsv` from `src/routes-sales.js`) and field-rep sales, credit approvals, and collections into `src/field-reps-sales.js` while preserving 100% of exports.
+- **Expanded automated tests**: Added `test/admin-modules.test.js` and Playwright E2E coverage in `test/e2e/hardened-pages.spec.mjs` verifying `#purchases`, `#accounting` (`journal`, `trial`, `bs`, `vat`, `coa`), `#reps`, `#eta`, and `#hardware` (including EAN-13 scale barcode parsing).
+
+### Changed
+- **Completed `safeHtml` / `DK_SAFE.setHtml` rollout**: Eliminated all remaining `.innerHTML =` / `insertAdjacentHTML` writes across `public/store.js`, `public/store-account.js`, `public/core-pages.js`, `public/pages-rep-app.js`, `public/pages-commerce-cloud.js`, `public/pages-fin.js`, `public/pages-reps.js`, and `public/pages-enterprise.js`, and added `safeUrl` sanitization for campaign WhatsApp links.
+- **Backend modularization wave**: Split `src/routes-admin.js` (`routes-admin-sync.js`, `routes-admin-backups.js`), `src/hq-store.js` (`hq-store-schema.js`, `hq-store-licenses.js`), `src/books.js` (`books-purchases.js`), `src/routes-sales.js` (`routes-sales-csv.js`), and `src/field-reps.js` (`field-reps-sales.js`).
+
 ## [2.0.0] — 2026-12-31
 
 ### Added

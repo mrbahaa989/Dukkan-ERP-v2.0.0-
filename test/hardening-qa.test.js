@@ -144,7 +144,7 @@ test('frontend scripts avoid dangerous dynamic execution sinks and guard dynamic
   }
 
   // Targeted URL-sanitization regression checks across customer/cashier surfaces.
-  assert.match(fs.readFileSync(path.join(pubDir, 'store.js'), 'utf8'), /window\.safeUrl\(o\.trackingUrl\)/);
+  assert.match(fs.readFileSync(path.join(pubDir, 'store-account.js'), 'utf8'), /window\.safeUrl\(o\.trackingUrl\)/);
   assert.match(fs.readFileSync(path.join(pubDir, 'pos-ui.js'), 'utf8'), /window\.safeUrl\(p\.imageUrl\)/);
   assert.match(fs.readFileSync(path.join(pubDir, 'pos-ui.js'), 'utf8'), /window\.safeUrl\(receiptUrl\)/);
   assert.match(fs.readFileSync(path.join(pubDir, 'pos-ui.js'), 'utf8'), /window\.safeUrl\(wa\)/);
