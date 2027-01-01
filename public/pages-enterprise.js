@@ -8,6 +8,7 @@
   'use strict';
   const DK = window.DK;
   const { api, $, $$, esc, num, toast, dialog, icon } = DK;
+  const safeHtml = window.safeHtml, rawHtml = window.rawHtml, setSafeHtml = window.DK_SAFE.setHtml;
   const P = (window.DKP = window.DKP || {});
   const { sdt, money, printHtml } = P.util;
   const err = (e) => (e && e.message) || 'حدث خطأ غير متوقع';
@@ -32,7 +33,7 @@
   };
 
   P.eta = async function (main) {
-    main.innerHTML = `<div class="page stack"><div class="card muted small">جاري تحميل مركز الفاتورة والإيصال الإلكتروني (ETA)…</div></div>`;
+    setSafeHtml(main, safeHtml`<div class="page stack"><div class="card muted small">جاري تحميل مركز الفاتورة والإيصال الإلكتروني (ETA)…</div></div>`);
     const [status, docRes, cfgRes, recRes] = await Promise.all([
       api('/api/eta/status'),
       api(`/api/eta/documents?format=${encodeURIComponent(etaFormat)}&limit=60`),
@@ -288,17 +289,17 @@
       testSignerBtn.onclick = async () => {
         const out = $('#etaTestOut', main);
         testSignerBtn.disabled = true;
-        if (out) out.innerHTML = '<span class="muted">جاري فحص وكيل التوقيع الخارجي (GET /health)...</span>';
+        if (out) setSafeHtml(out, rawHtml('<span class="muted">جاري فحص وكيل التوقيع الخارجي (GET /health)...</span>'));
         try {
           const r = await api('/api/eta/test-signer', { method: 'POST', body: {} });
-          const contractText = r.contract
-            ? `<div class="xs muted ltr mono" style="margin-top:4px">${esc(r.contract.healthEndpoint)} · ${esc(r.contract.signEndpoint)} (${esc(r.contract.payloadFormat)})</div>`
-            : '';
+          const contractNode = r.contract
+            ? safeHtml`<div class="xs muted ltr mono" style="margin-top:4px">${r.contract.healthEndpoint} · ${r.contract.signEndpoint} (${r.contract.payloadFormat})</div>`
+            : rawHtml('');
           if (out) {
-            out.innerHTML = `<div class="notice ${r.ok ? 'good' : 'bad'} small">${esc(r.message || 'تعذر التحقق من وكيل التوقيع')}${contractText}</div>`;
+            setSafeHtml(out, safeHtml`<div class="notice ${r.ok ? 'good' : 'bad'} small">${r.message || 'تعذر التحقق من وكيل التوقيع'}${contractNode}</div>`);
           }
         } catch (e) {
-          if (out) out.innerHTML = `<div class="notice bad small">${esc(err(e))}</div>`;
+          if (out) setSafeHtml(out, safeHtml`<div class="notice bad small">${err(e)}</div>`);
         } finally {
           testSignerBtn.disabled = false;
         }
@@ -310,12 +311,12 @@
       testConnBtn.onclick = async () => {
         const out = $('#etaTestOut', main);
         testConnBtn.disabled = true;
-        if (out) out.innerHTML = '<span class="muted">جاري اختبار الاتصال بمصلحة الضرائب...</span>';
+        if (out) setSafeHtml(out, rawHtml('<span class="muted">جاري اختبار الاتصال بمصلحة الضرائب...</span>'));
         try {
           const r = await api('/api/eta/test-connection', { method: 'POST', body: {} });
-          if (out) out.innerHTML = `<div class="notice ${r.ok ? 'good' : 'bad'} small">${esc(r.message || (r.ok ? 'الاتصال ناجح' : 'فشل الاتصال'))}</div>`;
+          if (out) setSafeHtml(out, safeHtml`<div class="notice ${r.ok ? 'good' : 'bad'} small">${r.message || (r.ok ? 'الاتصال ناجح' : 'فشل الاتصال')}</div>`);
         } catch (e) {
-          if (out) out.innerHTML = `<div class="notice bad small">${esc(err(e))}</div>`;
+          if (out) setSafeHtml(out, safeHtml`<div class="notice bad small">${err(e)}</div>`);
         } finally {
           testConnBtn.disabled = false;
         }
@@ -420,11 +421,11 @@
     const renderLog = () => {
       const box = $('#hw-scan-log', main);
       if (!box) return;
-      box.innerHTML = scanLog.length
-        ? `<div class="table-wrap" style="border:0;box-shadow:none"><table><thead><tr><th>الكود</th><th>متوسط الفاصل (ms)</th><th>التصنيف</th><th>الوقت</th></tr></thead><tbody>
-            ${scanLog.slice(0, 12).map((l) => `<tr><td class="mono">${esc(l.code)}</td><td class="num">${l.avgMs != null ? `${l.avgMs} ms` : '—'}</td><td><span class="pill ${l.isScanner ? 'good' : 'info'}">${l.isScanner ? 'قارئ باركود سريع' : 'إدخال يدوي'}</span></td><td class="small muted">${esc(l.at)}</td></tr>`).join('')}
+      setSafeHtml(box, scanLog.length
+        ? safeHtml`<div class="table-wrap" style="border:0;box-shadow:none"><table><thead><tr><th>الكود</th><th>متوسط الفاصل (ms)</th><th>التصنيف</th><th>الوقت</th></tr></thead><tbody>
+            ${scanLog.slice(0, 12).map((l) => safeHtml`<tr><td class="mono">${l.code}</td><td class="num">${l.avgMs != null ? `${l.avgMs} ms` : '—'}</td><td><span class="pill ${l.isScanner ? 'good' : 'info'}">${l.isScanner ? 'قارئ باركود سريع' : 'إدخال يدوي'}</span></td><td class="small muted">${l.at}</td></tr>`)}
           </tbody></table></div>`
-        : '<p class="small muted" style="margin:0">امسح أي باركود داخل الحقل أعلاه لتسجيل سرعة القراءة والتأكد من جاهزية القارئ.</p>';
+        : rawHtml('<p class="small muted" style="margin:0">امسح أي باركود داخل الحقل أعلاه لتسجيل سرعة القراءة والتأكد من جاهزية القارئ.</p>'));
     };
 
     main.innerHTML = `<div class="page stack">
@@ -604,19 +605,19 @@
         const res = await api('/api/hardware/parse-barcode', { method: 'POST', body: { code } });
         const pr = res.parsed;
         if (!pr.matched) {
-          out.innerHTML = `<div class="notice warn small">لم يطابق باركود ميزان (${esc(pr.reason || 'صيغة غير مطابقة')}). تأكد من أن الكود مكون من 13 رقمًا ويبدأ بإحدى البادئات المسموحة.</div>`;
+          setSafeHtml(out, safeHtml`<div class="notice warn small">لم يطابق باركود ميزان (${pr.reason || 'صيغة غير مطابقة'}). تأكد من أن الكود مكون من 13 رقمًا ويبدأ بإحدى البادئات المسموحة.</div>`);
           return;
         }
-        const valText = pr.mode === 'price' ? `${num(pr.price)} ${esc(DK.B?.currency || 'جنيه')}` : `${pr.weightKg.toFixed(3)} كجم`;
-        out.innerHTML = `<div class="notice ${pr.checksumValid ? 'good' : 'warn'} small">
+        const valText = pr.mode === 'price' ? `${num(pr.price)} ${DK.B?.currency || 'جنيه'}` : `${pr.weightKg.toFixed(3)} كجم`;
+        setSafeHtml(out, safeHtml`<div class="notice ${pr.checksumValid ? 'good' : 'warn'} small">
           <b>تم فك باركود الميزان بنجاح</b><br>
-          البادئة: <span class="mono">${esc(pr.prefix)}</span> · كود الصنف: <b class="mono">${esc(pr.itemCode)}</b> · القيمة: <b>${valText}</b><br>
+          البادئة: <span class="mono">${pr.prefix}</span> · كود الصنف: <b class="mono">${pr.itemCode}</b> · القيمة: <b>${valText}</b><br>
           فحص خانة التحقق (EAN-13 Checksum): <b>${pr.checksumValid ? 'صحيح ✓' : 'غير مطابق (تحقق من إعدادات الميزان)'}</b><br>
-          ${res.matchedProduct ? `الصنف المطابق في المتجر: <b>${esc(res.matchedProduct.name)}</b> (${money(res.matchedProduct.price)})` : 'لا يوجد صنف مطابق لهذا الكود حاليًا (أضف الكود في حقل SKU أو الباركود للمنتج).'}
-        </div>`;
+          ${res.matchedProduct ? safeHtml`الصنف المطابق في المتجر: <b>${res.matchedProduct.name}</b> (${money(res.matchedProduct.price)})` : 'لا يوجد صنف مطابق لهذا الكود حاليًا (أضف الكود في حقل SKU أو الباركود للمنتج).'}
+        </div>`);
         beepTone(pr.checksumValid);
       } catch (x) {
-        out.innerHTML = `<div class="notice bad small">${esc(err(x))}</div>`;
+        setSafeHtml(out, safeHtml`<div class="notice bad small">${err(x)}</div>`);
       }
     };
     $('#hw-parse-btn', main).onclick = runParse;

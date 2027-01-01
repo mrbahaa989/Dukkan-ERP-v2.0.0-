@@ -143,6 +143,7 @@ test('enterprise: FEFO allocations are restored by refund and refunds use refund
 test('enterprise: cash expenses reduce shift cash and unexplained variance is blocked', () => {
   const data = makeData();
   ensureAuditAndShifts(data);
+  const opened = openShift(data, { openingCash: 100, actor: 'owner' }).shift;
   data.expenses = [
     {
       id: 'exp-cash-1',
@@ -151,8 +152,6 @@ test('enterprise: cash expenses reduce shift cash and unexplained variance is bl
       at: new Date().toISOString(),
     },
   ];
-
-  const opened = openShift(data, { openingCash: 100, actor: 'owner' }).shift;
   assert.equal(calculateShiftExpectedCash(data, opened), 75);
 
   const blocked = closeShift(data, { shiftId: opened.id, closingCash: 50, note: '', actor: 'owner' });

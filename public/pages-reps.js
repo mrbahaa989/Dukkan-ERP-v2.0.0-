@@ -7,6 +7,7 @@
   const num = (n) => DK().num(n);
   const money = (n) => DK().money(n);
   const toast = (m) => DK().toast(m);
+  const safeHtml = window.safeHtml, rawHtml = window.rawHtml, setSafeHtml = window.DK_SAFE.setHtml, safeUrl = window.safeUrl;
   const cur = () => DK().B?.currency || 'ج.م';
   const dt = (iso) => {
     if (!iso) return '—';
@@ -316,7 +317,7 @@
       cashIn.oninput = () => {
         const diff = Math.round(((Number(cashIn.value) || 0) - m.expectedCash) * 100) / 100;
         const label = diff < -0.009 ? 'عجز' : diff > 0.009 ? 'زيادة' : 'مطابق';
-        diffInfo.innerHTML = `الفرق (${label}): <b class="mono" style="color:${diff < 0 ? 'var(--bad,#dc2626)' : diff > 0 ? '#059669' : 'inherit'}">${num(diff)} ${esc(cur())}</b> · العمولة المستحقة تلقائيًا: <b class="mono">${num(m.commissionDue)} ${esc(cur())}</b>`;
+        setSafeHtml(diffInfo, safeHtml`الفرق (${label}): <b class="mono" style="color:${diff < 0 ? 'var(--bad,#dc2626)' : diff > 0 ? '#059669' : 'inherit'}">${num(diff)} ${cur()}</b> · العمولة المستحقة تلقائيًا: <b class="mono">${num(m.commissionDue)} ${cur()}</b>`);
       };
 
       d.querySelector('#settleForm').onsubmit = async (e) => {
@@ -433,10 +434,10 @@
 
       const sosActive = data.sosActive || [];
       if (sosActive.length) {
-        container.querySelector('#liveSosBox').innerHTML = `<div class="reps-alerts">${sosActive.map((s) => `<div class="reps-alert bad">
-          <span style="flex:1"><b>نداء طوارئ نشط — ${esc(s.repName)}</b> · ${dt(s.createdAt)}${s.note ? ` · ${esc(s.note)}` : ''}${osmLink(s.geo) ? ` · <a href="${osmLink(s.geo)}" target="_blank" rel="noopener">فتح الموقع</a>` : ''}</span>
-          <button class="btn sm danger" type="button" data-res-sos="${esc(s.id)}">إنهاء حالة الطوارئ</button>
-        </div>`).join('')}</div>`;
+        setSafeHtml(container.querySelector('#liveSosBox'), safeHtml`<div class="reps-alerts">${sosActive.map((s) => safeHtml`<div class="reps-alert bad">
+          <span style="flex:1"><b>نداء طوارئ نشط — ${s.repName}</b> · ${dt(s.createdAt)}${s.note ? ` · ${s.note}` : ''}${osmLink(s.geo) ? safeHtml` · <a href="${safeUrl(osmLink(s.geo))}" target="_blank" rel="noopener">فتح الموقع</a>` : ''}</span>
+          <button class="btn sm danger" type="button" data-res-sos="${s.id}">إنهاء حالة الطوارئ</button>
+        </div>`)}</div>`);
         container.querySelectorAll('[data-res-sos]').forEach((b) => (b.onclick = async () => {
           await api(`/api/reps/sos/${b.dataset.resSos}/resolve`, { method: 'POST', body: {} });
           toast('تم إغلاق تنبيه الطوارئ');

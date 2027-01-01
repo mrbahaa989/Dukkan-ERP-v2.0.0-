@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const { api, $, $$, esc, num, toast, dialog, confirmDialog, t, loc, owner, icon, waLink, get, set, beep, localQuote, round2, readQ, writeQ } = DK;
+  const html = window.safeHtml, raw = window.rawHtml, setHtml = window.DK_SAFE.setHtml;
   const MAX_RESULTS = 40;
   let bundles = [], prodIndex = [], bundleIndex = [];
   let cart = [], disc = 0, down = 0, rp = 0, couponCode = '', couponDiscount = 0;
@@ -198,18 +199,18 @@
       if (!q) {
         cat = '';
         activeIdx = -1;
-        if (bundlesBox) bundlesBox.innerHTML = '';
-        if (catsBox) catsBox.innerHTML = '';
-        if (hintEl) hintEl.innerHTML = '';
-        tilesEl.innerHTML = `<div class="card pos-welcome" style="grid-column:1/-1"><span class="empty-ico" aria-hidden="true">${icon('search')}</span><b style="font-size:1.08rem">ابحث باسم المنتج أو الكود أو امسح الباركود</b><span class="small muted">${DK.catalog.length ? `${num(DK.catalog.length)} صنف جاهز للبحث الفوري — لا يتم عرض أي منتج إلا بعد الكتابة أو المسح لضمان سرعة الكاشير` : (owner() ? 'لسه مفيش منتجات — <a href="#products">ضيف أول منتج</a>' : 'اطلب من المالك يضيف المنتجات.')}</span><div class="pos-shortcuts"><span><kbd class="kbd">F2</kbd> بحث</span><span><kbd class="kbd">↑↓</kbd> تنقل</span><span><kbd class="kbd">Enter</kbd> إضافة</span><span><kbd class="kbd">Esc</kbd> مسح</span><span><kbd class="kbd">Ctrl+Enter</kbd> دفع</span></div></div>`;
+        if (bundlesBox) bundlesBox.textContent = '';
+        if (catsBox) catsBox.textContent = '';
+        if (hintEl) hintEl.textContent = '';
+        setHtml(tilesEl, html`<div class="card pos-welcome" style="grid-column:1/-1"><span class="empty-ico" aria-hidden="true">${raw(icon('search'))}</span><b style="font-size:1.08rem">ابحث باسم المنتج أو الكود أو امسح الباركود</b><span class="small muted">${DK.catalog.length ? html`${num(DK.catalog.length)} صنف جاهز للبحث الفوري — لا يتم عرض أي منتج إلا بعد الكتابة أو المسح لضمان سرعة الكاشير` : raw(owner() ? 'لسه مفيش منتجات — <a href="#products">ضيف أول منتج</a>' : 'اطلب من المالك يضيف المنتجات.')}</span><div class="pos-shortcuts"><span><kbd class="kbd">F2</kbd> بحث</span><span><kbd class="kbd">↑↓</kbd> تنقل</span><span><kbd class="kbd">Enter</kbd> إضافة</span><span><kbd class="kbd">Esc</kbd> مسح</span><span><kbd class="kbd">Ctrl+Enter</kbd> دفع</span></div></div>`);
         return;
       }
 
       const matchedBundles = bundleIndex.filter((x) => x.hay.includes(q)).slice(0, 8);
       if (bundlesBox) {
-        bundlesBox.innerHTML = matchedBundles.length
-          ? `<div class="bundles-strip">${matchedBundles.map(({ b }) => `<button class="bundle-chip" type="button" data-bd="${esc(b.id)}"><span>باقة: ${esc(b.name)}</span><b>${num(b.price)}</b>${b.regularTotal > b.price ? `<span class="old">${num(b.regularTotal)}</span>` : ''}</button>`).join('')}</div>`
-          : '';
+        setHtml(bundlesBox, matchedBundles.length
+          ? html`<div class="bundles-strip">${matchedBundles.map(({ b }) => html`<button class="bundle-chip" type="button" data-bd="${b.id}"><span>باقة: ${b.name}</span><b>${num(b.price)}</b>${b.regularTotal > b.price ? html`<span class="old">${num(b.regularTotal)}</span>` : ''}</button>`)}</div>`
+          : raw(''));
         $$('[data-bd]', bundlesBox).forEach((btn) => (btn.onclick = () => {
           const bd = bundles.find((x) => x.id === btn.dataset.bd);
           if (bd) {
@@ -223,9 +224,9 @@
 
       if (catsBox) {
         const catsList = B.categories || [];
-        catsBox.innerHTML = catsList.length
-          ? `<div class="cats"><button class="btn sm" type="button" data-cat="" aria-pressed="${!cat}">${t('all')}</button>${catsList.map((c) => `<button class="btn sm" type="button" data-cat="${esc(c)}" aria-pressed="${cat === c}">${esc(c)}</button>`).join('')}</div>`
-          : '';
+        setHtml(catsBox, catsList.length
+          ? html`<div class="cats"><button class="btn sm" type="button" data-cat="" aria-pressed="${!cat}">${t('all')}</button>${catsList.map((c) => html`<button class="btn sm" type="button" data-cat="${c}" aria-pressed="${cat === c}">${c}</button>`)}</div>`
+          : raw(''));
         $$('[data-cat]', catsBox).forEach((b) => (b.onclick = () => {
           cat = b.dataset.cat;
           drawResults();
@@ -245,21 +246,21 @@
 
       activeIdx = -1;
       if (hintEl) {
-        hintEl.innerHTML = totalMatches > MAX_RESULTS
-          ? `<span class="small muted">عرض أول ${MAX_RESULTS} نتيجة من أصل ${totalMatches} — اكتب أكثر لتضييق البحث</span>`
+        setHtml(hintEl, totalMatches > MAX_RESULTS
+          ? html`<span class="small muted">عرض أول ${MAX_RESULTS} نتيجة من أصل ${totalMatches} — اكتب أكثر لتضييق البحث</span>`
           : totalMatches
-            ? `<span class="small muted">${totalMatches} نتيجة مطابقة · ↑↓ للتنقل وEnter للإضافة</span>`
-            : '';
+            ? html`<span class="small muted">${totalMatches} نتيجة مطابقة · ↑↓ للتنقل وEnter للإضافة</span>`
+            : raw(''));
       }
       announce(totalMatches ? `${totalMatches} نتيجة مطابقة` : 'لا توجد نتائج مطابقة');
 
       const star = (p) => (owner()
-        ? `<button class="favbtn" type="button" data-fav="${p.id}" aria-label="${p.fav ? 'شيل من المفضلة' : 'ثبّت في المفضلة'}" aria-pressed="${Boolean(p.fav)}">${p.fav ? '★' : '☆'}</button>`
-        : (p.fav ? '<span class="favbtn on" aria-hidden="true">★</span>' : ''));
+        ? html`<button class="favbtn" type="button" data-fav="${p.id}" aria-label="${p.fav ? 'شيل من المفضلة' : 'ثبّت في المفضلة'}" aria-pressed="${Boolean(p.fav)}">${p.fav ? '★' : '☆'}</button>`
+        : raw(p.fav ? '<span class="favbtn on" aria-hidden="true">★</span>' : ''));
 
-      tilesEl.innerHTML = list.length
-        ? list.map((p) => { const st = stockOf(p); const imgU = p.imageUrl && window.safeUrl ? window.safeUrl(p.imageUrl) : p.imageUrl; return `<div class="tilew"><button ${st <= 0 && !B.allowNegative ? 'disabled aria-disabled="true"' : ''} class="tile ${st <= 0 ? 'out' : ''}" type="button" role="option" aria-selected="false" data-p="${esc(p.id)}">${imgU && imgU !== '#' ? `<img src="${esc(imgU)}" alt="" loading="lazy" style="width:100%;height:56px;object-fit:cover;border-radius:6px;margin-bottom:4px">` : ''}<b>${esc(p.name)}</b><span class="pr num">${num(p.price)}${p.clearanceActive ? ` <span class="xs" style="color:var(--good)">-${p.clearancePercent}%</span>` : ''}</span>${p.originalPrice ? `<s class="xs muted num">${num(p.originalPrice)}</s>` : ''}<span class="st ${p.low || (p.minStock > 0 && st <= p.minStock) ? 'low' : ''}">${st <= 0 ? 'خلص' : (p.low || (p.minStock > 0 && st <= p.minStock) ? 'قرب يخلص · ' : '') + t('stockLeft') + ' ' + num(st)}</span></button>${star(p)}</div>`; }).join('')
-        : `<div class="card empty" style="grid-column:1/-1"><b>${DK.catalog.length ? 'مفيش منتج بالاسم ده' : 'لسه مفيش منتجات'}</b>${DK.catalog.length ? '' : owner() ? '<a class="btn primary" href="#products">ضيف أول منتج</a>' : 'اطلب من المالك يضيف المنتجات.'}</div>`;
+      setHtml(tilesEl, list.length
+        ? html`${list.map((p) => { const st = stockOf(p); const imgU = p.imageUrl && window.safeUrl ? window.safeUrl(p.imageUrl) : p.imageUrl; return html`<div class="tilew"><button ${raw(st <= 0 && !B.allowNegative ? 'disabled aria-disabled="true"' : '')} class="tile ${st <= 0 ? 'out' : ''}" type="button" role="option" aria-selected="false" data-p="${p.id}">${imgU && imgU !== '#' ? html`<img src="${imgU}" alt="" loading="lazy" style="width:100%;height:56px;object-fit:cover;border-radius:6px;margin-bottom:4px">` : ''}<b>${p.name}</b><span class="pr num">${num(p.price)}${p.clearanceActive ? html` <span class="xs" style="color:var(--good)">-${p.clearancePercent}%</span>` : ''}</span>${p.originalPrice ? html`<s class="xs muted num">${num(p.originalPrice)}</s>` : ''}<span class="st ${p.low || (p.minStock > 0 && st <= p.minStock) ? 'low' : ''}">${st <= 0 ? 'خلص' : (p.low || (p.minStock > 0 && st <= p.minStock) ? 'قرب يخلص · ' : '') + t('stockLeft') + ' ' + num(st)}</span></button>${star(p)}</div>`; })}`
+        : html`<div class="card empty" style="grid-column:1/-1"><b>${DK.catalog.length ? 'مفيش منتج بالاسم ده' : 'لسه مفيش منتجات'}</b>${raw(DK.catalog.length ? '' : owner() ? '<a class="btn primary" href="#products">ضيف أول منتج</a>' : 'اطلب من المالك يضيف المنتجات.')}</div>`);
 
       $$('[data-fav]', tilesEl).forEach((b) => (b.onclick = async () => {
         const pr = DK.catalog.find((x) => x.id === b.dataset.fav);
@@ -337,11 +338,11 @@
     $('#cartbar').onclick = () => $('#cart').classList.add('open');
 
     $('#cam').onclick = async () => {
-      if (stream) { stopCam(); $('#camBox').innerHTML = ''; return; }
-      if (!('BarcodeDetector' in window)) { $('#camBox').innerHTML = `<p class="notice small">${t('camOff')}</p>`; return; }
+      if (stream) { stopCam(); $('#camBox').textContent = ''; return; }
+      if (!('BarcodeDetector' in window)) { setHtml($('#camBox'), html`<p class="notice small">${t('camOff')}</p>`); return; }
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        $('#camBox').innerHTML = '<video class="cam" autoplay playsinline muted></video>';
+        setHtml($('#camBox'), raw('<video class="cam" autoplay playsinline muted></video>'));
         const v = $('video', main);
         v.srcObject = stream;
         const det = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'upc_a', 'upc_e', 'code_39', 'qr_code'] });
@@ -357,7 +358,7 @@
           } catch { /* frame not ready */ }
         }, 350);
       } catch (err) {
-        $('#camBox').innerHTML = `<p class="notice small">${esc(err.message)}</p>`;
+        setHtml($('#camBox'), html`<p class="notice small">${err.message}</p>`);
       }
     };
 
@@ -448,7 +449,7 @@
     if (bar) {
       const n = cart.reduce((s, l) => s + l.qty, 0);
       bar.hidden = !cart.length;
-      bar.innerHTML = `${icon('cart')}<span>الفاتورة (${num(n)})</span><span class="spacer"></span><span>${num(tot.total)} ${esc(B.currency || '')}</span>`;
+      setHtml(bar, html`${raw(icon('cart'))}<span>الفاتورة (${num(n)})</span><span class="spacer"></span><span>${num(tot.total)} ${B.currency || ''}</span>`);
     }
     const heldN = held().length;
     box.innerHTML = `<div class="sheet-grip"></div>
@@ -508,7 +509,7 @@
         .then((res) => {
           const items = res?.items || [];
           if (!items.length || !document.body.contains(xsBox)) return;
-          xsBox.innerHTML = `<div class="card stack" style="gap:4px;padding:7px 9px;background:var(--bg)"><span class="xs muted"><b>يُباع معاً عادةً:</b></span><div class="row" style="flex-wrap:wrap;gap:4px">${items.map((x) => `<button class="btn xs soft" type="button" data-xs-add="${esc(x.productId)}">+ ${esc(x.name)} (${num(x.price)})</button>`).join('')}</div></div>`;
+          setHtml(xsBox, html`<div class="card stack" style="gap:4px;padding:7px 9px;background:var(--bg)"><span class="xs muted"><b>يُباع معاً عادةً:</b></span><div class="row" style="flex-wrap:wrap;gap:4px">${items.map((x) => html`<button class="btn xs soft" type="button" data-xs-add="${x.productId}">+ ${x.name} (${num(x.price)})</button>`)}</div></div>`);
           $$('[data-xs-add]', xsBox).forEach((btn) => (btn.onclick = () => {
             const pr = (DK.catalog || []).find((p) => p.id === btn.dataset.xsAdd);
             if (pr) addToCart(pr);

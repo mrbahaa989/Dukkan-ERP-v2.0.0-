@@ -202,7 +202,10 @@ test('cashier screen is strictly search-only, optimized, and wired into index.ht
 
   // Strict search-only cashier invariants
   assert.doesNotMatch(posJs, /showall|showAll|showtop/);
-  assert.match(posJs, /if \(!q\) \{[\s\S]*?bundlesBox\.innerHTML = ''[\s\S]*?catsBox\.innerHTML = ''/);
+  assert.match(
+    posJs,
+    /if \(!q\) \{[\s\S]*?bundlesBox\.(?:innerHTML|textContent) = ''[\s\S]*?catsBox\.(?:innerHTML|textContent) = ''/
+  );
   assert.match(posJs, /new AbortController\(\)/);
   assert.match(posJs, /const MAX_RESULTS = 40/);
   assert.match(posJs, /setTimeout\(drawResults, 60\)/);
