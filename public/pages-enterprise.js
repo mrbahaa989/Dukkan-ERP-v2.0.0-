@@ -60,27 +60,27 @@
     const validSelectable = docsList.filter((d) => d.valid && !d.refunded && !['submitted', 'valid', 'accepted'].includes(d.status));
     const rec = recRes || {};
 
-    const docsSection = () => `<div class="stack" style="gap:10px">
+    const docsSection = () => safeHtml`<div class="stack" style="gap:10px">
       <div class="row wrap" style="justify-content:space-between;gap:10px">
         <div class="tabs" role="tablist">
           <button role="tab" data-efmt="einvoice" aria-selected="${etaFormat === 'einvoice'}">فاتورة إلكترونية (v1.0)</button>
           <button role="tab" data-efmt="ereceipt" aria-selected="${etaFormat === 'ereceipt'}">إيصال إلكتروني (v1.2)</button>
         </div>
         <div class="row wrap" style="gap:8px">
-          <input type="search" id="eta-q" placeholder="بحث برقم الفاتورة أو العميل..." value="${esc(etaQuery)}" style="min-width:210px">
+          <input type="search" id="eta-q" placeholder="بحث برقم الفاتورة أو العميل..." value="${etaQuery}" style="min-width:210px">
           <select id="eta-st" aria-label="تصفية الحالة">
-            <option value="all"${etaFilter === 'all' ? ' selected' : ''}>كل الحالات</option>
-            <option value="draft"${etaFilter === 'draft' ? ' selected' : ''}>جاهز للتجهيز</option>
-            <option value="queued"${etaFilter === 'queued' ? ' selected' : ''}>في قائمة الإرسال</option>
-            <option value="submitted"${etaFilter === 'submitted' ? ' selected' : ''}>أُرسل للاختبار</option>
-            <option value="accepted"${etaFilter === 'accepted' ? ' selected' : ''}>مقبول ضريبيًا</option>
-            <option value="invalid"${etaFilter === 'invalid' ? ' selected' : ''}>يحتاج مراجعة</option>
-            <option value="error"${etaFilter === 'error' ? ' selected' : ''}>فشل الإرسال</option>
+            <option value="all"${rawHtml(etaFilter === 'all' ? ' selected' : '')}>كل الحالات</option>
+            <option value="draft"${rawHtml(etaFilter === 'draft' ? ' selected' : '')}>جاهز للتجهيز</option>
+            <option value="queued"${rawHtml(etaFilter === 'queued' ? ' selected' : '')}>في قائمة الإرسال</option>
+            <option value="submitted"${rawHtml(etaFilter === 'submitted' ? ' selected' : '')}>أُرسل للاختبار</option>
+            <option value="accepted"${rawHtml(etaFilter === 'accepted' ? ' selected' : '')}>مقبول ضريبيًا</option>
+            <option value="invalid"${rawHtml(etaFilter === 'invalid' ? ' selected' : '')}>يحتاج مراجعة</option>
+            <option value="error"${rawHtml(etaFilter === 'error' ? ' selected' : '')}>فشل الإرسال</option>
           </select>
         </div>
       </div>
 
-      ${docsList.length ? `<div class="table-wrap"><table>
+      ${docsList.length ? safeHtml`<div class="table-wrap"><table>
         <thead>
           <tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الضريبة</th><th>الإجمالي</th><th>الحالة</th><th>الفحص</th><th></th></tr>
         </thead>
@@ -88,27 +88,27 @@
           ${docsList.map((d) => {
             const st = ETA_STATUS[d.status] || ETA_STATUS.draft;
             const canResubmit = ['error', 'invalid', 'rejected'].includes(d.status);
-            return `<tr>
-              <td class="mono"><b>#${esc(d.no)}</b>${d.docType && d.docType !== 'I' && d.docType !== 'S' ? ` <span class="xs muted">(${esc(d.docType)})</span>` : ''}</td>
+            return safeHtml`<tr>
+              <td class="mono"><b>#${d.no}</b>${d.docType && d.docType !== 'I' && d.docType !== 'S' ? safeHtml` <span class="xs muted">(${d.docType})</span>` : ''}</td>
               <td class="small">${sdt(d.at)}</td>
-              <td>${esc(d.customer)}</td>
-              <td class="num small">${money(d.tax)}</td>
-              <td class="num"><b>${money(d.total)}</b></td>
-              <td><span class="status-txt ${st[1]}">${st[0]}</span>${d.lastError ? `<div class="xs muted" style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(d.lastError)}">${esc(d.lastError)}</div>` : ''}</td>
-              <td class="small">${d.errorsCount ? `<span style="color:var(--bad)">${d.errorsCount} خطأ</span>` : '<span style="color:var(--good)">سليم</span>'}${d.warningsCount ? ` · <span class="muted">${d.warningsCount} تنبيه</span>` : ''}</td>
+              <td>${d.customer}</td>
+              <td class="num small">${rawHtml(money(d.tax))}</td>
+              <td class="num"><b>${rawHtml(money(d.total))}</b></td>
+              <td><span class="status-txt ${st[1]}">${st[0]}</span>${d.lastError ? safeHtml`<div class="xs muted" style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${d.lastError}">${d.lastError}</div>` : ''}</td>
+              <td class="small">${d.errorsCount ? safeHtml`<span style="color:var(--bad)">${d.errorsCount} خطأ</span>` : rawHtml('<span style="color:var(--good)">سليم</span>')}${d.warningsCount ? safeHtml` · <span class="muted">${d.warningsCount} تنبيه</span>` : ''}</td>
               <td><div class="row nowrap" style="gap:4px">
-                <button class="btn xs" type="button" data-eval="${esc(d.saleId)}">مدقق</button>
-                ${d.valid && !d.refunded && !['submitted', 'valid', 'accepted'].includes(d.status) ? `<button class="btn xs soft" type="button" data-equeue="${esc(d.saleId)}">تجهيز</button>` : ''}
-                ${canResubmit ? `<button class="btn xs primary" type="button" data-eresub="${esc(d.saleId)}">إعادة إرسال</button>` : ''}
-                ${d.qrUrl ? `<a class="btn xs" href="${esc((window.safeUrl || ((x) => x))(d.qrUrl))}" target="_blank" rel="noopener">QR</a>` : ''}
+                <button class="btn xs" type="button" data-eval="${d.saleId}">مدقق</button>
+                ${d.valid && !d.refunded && !['submitted', 'valid', 'accepted'].includes(d.status) ? safeHtml`<button class="btn xs soft" type="button" data-equeue="${d.saleId}">تجهيز</button>` : ''}
+                ${canResubmit ? safeHtml`<button class="btn xs primary" type="button" data-eresub="${d.saleId}">إعادة إرسال</button>` : ''}
+                ${d.qrUrl ? safeHtml`<a class="btn xs" href="${(window.safeUrl || ((x) => x))(d.qrUrl)}" target="_blank" rel="noopener">QR</a>` : ''}
               </div></td>
             </tr>`;
-          }).join('')}
+          })}
         </tbody>
-      </table></div>` : `<div class="card empty"><b>لا توجد مستندات مطابقة</b><p class="small muted">${allDocs.length ? 'جرّب تغيير البحث أو عامل التصفية.' : 'أنشئ أول فاتورة من الكاشير لتظهر هنا جاهزة للتحقق والتصدير الضريبي.'}</p></div>`}
+      </table></div>` : safeHtml`<div class="card empty"><b>لا توجد مستندات مطابقة</b><p class="small muted">${allDocs.length ? 'جرّب تغيير البحث أو عامل التصفية.' : 'أنشئ أول فاتورة من الكاشير لتظهر هنا جاهزة للتحقق والتصدير الضريبي.'}</p></div>`}
     </div>`;
 
-    const configSection = () => `<form class="card stack" id="etaCfgForm" style="gap:12px;max-width:820px">
+    const configSection = () => safeHtml`<form class="card stack" id="etaCfgForm" style="gap:12px;max-width:820px">
       <div class="row wrap" style="justify-content:space-between;align-items:center">
         <div>
           <h2 style="margin:0">إعداد الربط المباشر مع مصلحة الضرائب المصرية</h2>
@@ -126,45 +126,45 @@
       <div class="grid2" style="gap:10px">
         <label class="field">البيئة التشغيلية
           <select name="environment">
-            <option value="preprod"${cfg.environment !== 'production' ? ' selected' : ''}>الاختبار التجريبي (Pre-Prod / Sandbox)</option>
-            <option value="production"${cfg.environment === 'production' ? ' selected' : ''}>الإنتاج الفعلي (Production)</option>
+            <option value="preprod"${rawHtml(cfg.environment !== 'production' ? ' selected' : '')}>الاختبار التجريبي (Pre-Prod / Sandbox)</option>
+            <option value="production"${rawHtml(cfg.environment === 'production' ? ' selected' : '')}>الإنتاج الفعلي (Production)</option>
           </select>
         </label>
         <label class="field">وضع التوقيع والإرسال
           <select name="signerMode">
-            <option value="auto"${(!cfg.signerPref || cfg.signerPref === 'auto') ? ' selected' : ''}>تلقائي حسب الإعدادات</option>
-            <option value="manual-review"${cfg.signerPref === 'manual-review' ? ' selected' : ''}>مراجعة يدوية ثم إرسال (Sandbox)</option>
-            <option value="external-signer-http"${cfg.signerPref === 'external-signer-http' ? ' selected' : ''}>USB Token محلي (PKCS#11 CAdES-BES)</option>
-            <option value="cloud-hsm"${cfg.signerPref === 'cloud-hsm' ? ' selected' : ''}>ختم إلكتروني سحابي (Cloud HSM)</option>
+            <option value="auto"${rawHtml((!cfg.signerPref || cfg.signerPref === 'auto') ? ' selected' : '')}>تلقائي حسب الإعدادات</option>
+            <option value="manual-review"${rawHtml(cfg.signerPref === 'manual-review' ? ' selected' : '')}>مراجعة يدوية ثم إرسال (Sandbox)</option>
+            <option value="external-signer-http"${rawHtml(cfg.signerPref === 'external-signer-http' ? ' selected' : '')}>USB Token محلي (PKCS#11 CAdES-BES)</option>
+            <option value="cloud-hsm"${rawHtml(cfg.signerPref === 'cloud-hsm' ? ' selected' : '')}>ختم إلكتروني سحابي (Cloud HSM)</option>
           </select>
         </label>
-        <label class="field">Client ID ${cfg.masked?.clientId ? `<span class="xs muted">(محفوظ: ${esc(cfg.masked.clientId)})</span>` : ''}
+        <label class="field">Client ID ${cfg.masked?.clientId ? safeHtml`<span class="xs muted">(محفوظ: ${cfg.masked.clientId})</span>` : ''}
           <input name="clientId" class="ltr mono" value="" placeholder="${cfg.masked?.clientId ? 'اتركه فارغًا للإبقاء على المحفوظ' : 'أدخل Client ID'}">
         </label>
-        <label class="field">Client Secret ${cfg.masked?.clientSecret ? `<span class="xs muted">(محفوظ: ${esc(cfg.masked.clientSecret)})</span>` : ''}
+        <label class="field">Client Secret ${cfg.masked?.clientSecret ? safeHtml`<span class="xs muted">(محفوظ: ${cfg.masked.clientSecret})</span>` : ''}
           <input name="clientSecret" type="password" class="ltr mono" autocomplete="new-password" placeholder="${cfg.masked?.clientSecret ? 'اتركه فارغًا للإبقاء على المحفوظ' : 'أدخل Client Secret'}">
         </label>
         <label class="field">رقم التسلسل لجهاز الكاشير (POS Serial)
-          <input name="posSerial" class="ltr mono" value="${esc(cfg.posSerial || '')}" placeholder="مثال: POS-001">
+          <input name="posSerial" class="ltr mono" value="${cfg.posSerial || ''}" placeholder="مثال: POS-001">
         </label>
-        <label class="field">POS Pre-shared Key ${cfg.masked?.posPresharedKey ? `<span class="xs muted">(محفوظ: ${esc(cfg.masked.posPresharedKey)})</span>` : ''}
+        <label class="field">POS Pre-shared Key ${cfg.masked?.posPresharedKey ? safeHtml`<span class="xs muted">(محفوظ: ${cfg.masked.posPresharedKey})</span>` : ''}
           <input name="posPresharedKey" type="password" class="ltr mono" autocomplete="new-password" placeholder="${cfg.masked?.posPresharedKey ? 'اتركه فارغًا للإبقاء' : 'مفتاح الإيصال الإلكتروني'}">
         </label>
         <label class="field">رابط أداة USB Token المحلية (العنوان الأساسي)
-          <input name="signerUrl" class="ltr mono" value="${esc(cfg.signerUrl || '')}" placeholder="http://127.0.0.1:8765">
+          <input name="signerUrl" class="ltr mono" value="${cfg.signerUrl || ''}" placeholder="http://127.0.0.1:8765">
         </label>
         <label class="field">رابط Cloud HSM (HTTPS — العنوان الأساسي)
-          <input name="cloudHsmUrl" class="ltr mono" value="${esc(cfg.cloudHsmUrl || '')}" placeholder="https://hsm.example.com">
+          <input name="cloudHsmUrl" class="ltr mono" value="${cfg.cloudHsmUrl || ''}" placeholder="https://hsm.example.com">
         </label>
-        <label class="field">Cloud HSM Token ${cfg.masked?.cloudHsmToken ? `<span class="xs muted">(محفوظ: ${esc(cfg.masked.cloudHsmToken)})</span>` : ''}
+        <label class="field">Cloud HSM Token ${cfg.masked?.cloudHsmToken ? safeHtml`<span class="xs muted">(محفوظ: ${cfg.masked.cloudHsmToken})</span>` : ''}
           <input name="cloudHsmToken" type="password" class="ltr mono" autocomplete="new-password" placeholder="رمز مصادقة الختم السحابي">
         </label>
         <label class="field">كود النشاط الضريبي (Activity Code)
-          <input name="activityCode" class="ltr mono" value="${esc(cfg.activityCode || '')}" placeholder="مثال: 4711">
+          <input name="activityCode" class="ltr mono" value="${cfg.activityCode || ''}" placeholder="مثال: 4711">
         </label>
       </div>
       <label class="row small" style="gap:8px;cursor:pointer">
-        <input type="checkbox" name="autoSubmit"${cfg.autoSubmit ? ' checked' : ''}>
+        <input type="checkbox" name="autoSubmit"${rawHtml(cfg.autoSubmit ? ' checked' : '')}>
         <span><b>تفعيل الإرسال التلقائي في الخلفية</b> — كل فاتورة أو مرتجع يُضاف تلقائيًا للطابور ويُرسل ويعاد تجربته عند انقطاع الشبكة</span>
       </label>
       <div class="row wrap" style="gap:8px">
@@ -173,7 +173,7 @@
       </div>
     </form>`;
 
-    const recSection = () => `<section class="card stack" style="gap:12px">
+    const recSection = () => safeHtml`<section class="card stack" style="gap:12px">
       <div class="row wrap" style="justify-content:space-between;align-items:center">
         <div>
           <h2 style="margin:0">تقرير المطابقة الضريبية (${etaFormat === 'ereceipt' ? 'الإيصال v1.2' : 'الفاتورة v1.0'})</h2>
@@ -182,14 +182,14 @@
         <a class="btn sm primary" href="/api/eta/reconciliation?format=${encodeURIComponent(etaFormat)}&export=csv" download>تصدير CSV للمحاسب</a>
       </div>
       <div class="grid4">
-        <div class="kpi"><span class="lbl2">مبيعات النظام</span><span class="val num">${money(rec.dukkanSalesTotal || 0)}</span><span class="sub">ضريبة: ${money(rec.dukkanTaxTotal || 0)}</span></div>
-        <div class="kpi good"><span class="lbl2">مقبول / مُرسَل</span><span class="val num">${num((rec.etaAcceptedCount || 0) + (rec.etaSubmittedCount || 0))}</span><span class="sub">${money((rec.etaAcceptedTotal || 0) + (rec.etaSubmittedTotal || 0))}</span></div>
-        <div class="kpi warn"><span class="lbl2">قيد الانتظار</span><span class="val num">${num(rec.etaPendingCount || 0)}</span><span class="sub">${money(rec.etaPendingTotal || 0)}</span></div>
-        <div class="kpi ${(rec.etaRejectedCount || 0) ? 'bad' : 'good'}"><span class="lbl2">مرفوض / يحتاج مراجعة</span><span class="val num">${num(rec.etaRejectedCount || 0)}</span><span class="sub">فرق: ${money(rec.differenceTotal || 0)}</span></div>
+        <div class="kpi"><span class="lbl2">مبيعات النظام</span><span class="val num">${rawHtml(money(rec.dukkanSalesTotal || 0))}</span><span class="sub">ضريبة: ${rawHtml(money(rec.dukkanTaxTotal || 0))}</span></div>
+        <div class="kpi good"><span class="lbl2">مقبول / مُرسَل</span><span class="val num">${num((rec.etaAcceptedCount || 0) + (rec.etaSubmittedCount || 0))}</span><span class="sub">${rawHtml(money((rec.etaAcceptedTotal || 0) + (rec.etaSubmittedTotal || 0)))}</span></div>
+        <div class="kpi warn"><span class="lbl2">قيد الانتظار</span><span class="val num">${num(rec.etaPendingCount || 0)}</span><span class="sub">${rawHtml(money(rec.etaPendingTotal || 0))}</span></div>
+        <div class="kpi ${(rec.etaRejectedCount || 0) ? 'bad' : 'good'}"><span class="lbl2">مرفوض / يحتاج مراجعة</span><span class="val num">${num(rec.etaRejectedCount || 0)}</span><span class="sub">فرق: ${rawHtml(money(rec.differenceTotal || 0))}</span></div>
       </div>
     </section>`;
 
-    main.innerHTML = `<div class="page stack">
+    setSafeHtml(main, safeHtml`<div class="page stack">
       <div class="page-head">
         <div>
           <h1>مركز الفاتورة والإيصال الإلكتروني (ETA)</h1>
@@ -197,14 +197,14 @@
         </div>
         <div class="row wrap">
           <a class="btn sm" href="/api/eta/export?format=${encodeURIComponent(etaFormat)}" download>تصدير JSON (${etaFormat === 'ereceipt' ? 'v1.2' : 'v1.0'})</a>
-          <button class="btn sm soft" id="eta-queue-all" type="button"${validSelectable.length ? '' : ' disabled'}>تجهيز الصالحة (${num(validSelectable.length)})</button>
-          <button class="btn sm primary" id="eta-submit-sb" type="button"${counts.queued ? '' : ' disabled'}>إرسال الآن (${num(counts.queued || 0)})</button>
+          <button class="btn sm soft" id="eta-queue-all" type="button"${rawHtml(validSelectable.length ? '' : ' disabled')}>تجهيز الصالحة (${num(validSelectable.length)})</button>
+          <button class="btn sm primary" id="eta-submit-sb" type="button"${rawHtml(counts.queued ? '' : ' disabled')}>إرسال الآن (${num(counts.queued || 0)})</button>
         </div>
       </div>
 
       <div class="notice ${env.credentialsConfigured ? 'good' : 'warn'} small">
         <b>البيئة:</b> ${env.environment === 'production' ? 'الإنتاج (Production)' : 'الاختبار التجريبي (Pre-Prod)'}
-        · <b>التوقيع:</b> ${esc(env.signer.label)}
+        · <b>التوقيع:</b> ${env.signer.label}
         · <b>الإرسال التلقائي:</b> ${cfg.autoSubmit ? 'مفعّل' : 'يدوي'}
       </div>
 
@@ -238,14 +238,14 @@
         <button role="tab" data-etab="enterprise" aria-selected="${etaTab === 'enterprise'}">المؤسسات والـ API</button>
       </div>
 
-      ${etaTab === 'docs' ? `${ready.checks.length ? `<section class="card stack">
+      ${etaTab === 'docs' ? safeHtml`${ready.checks.length ? safeHtml`<section class="card stack">
         <div class="row wrap"><h2 style="margin:0">قائمة جاهزية التاجر</h2><span class="spacer"></span><a class="btn sm" href="#settings">تعديل البيانات الضريبية</a></div>
-        <div class="grid3" style="gap:8px">${ready.checks.map((c) => `<div class="row small" style="padding:8px 10px;border:1px solid ${c.ok ? 'var(--accent)' : 'var(--line)'};border-radius:10px;background:var(--bg)"><b style="color:${c.ok ? 'var(--good)' : 'var(--bad)'}">${c.ok ? '✓' : '×'}</b><span class="grow">${esc(c.label)}</span></div>`).join('')}</div>
+        <div class="grid3" style="gap:8px">${ready.checks.map((c) => safeHtml`<div class="row small" style="padding:8px 10px;border:1px solid ${c.ok ? 'var(--accent)' : 'var(--line)'};border-radius:10px;background:var(--bg)"><b style="color:${c.ok ? 'var(--good)' : 'var(--bad)'}">${c.ok ? '✓' : '×'}</b><span class="grow">${c.label}</span></div>`)}</div>
       </section>` : ''}${docsSection()}` : ''}
       ${etaTab === 'config' ? configSection() : ''}
       ${etaTab === 'reconcile' ? recSection() : ''}
-      ${etaTab === 'enterprise' ? '<div id="ent-ops-mount"></div>' : ''}
-    </div>`;
+      ${etaTab === 'enterprise' ? rawHtml('<div id="ent-ops-mount"></div>') : ''}
+    </div>`);
 
     $$('[data-etab]', main).forEach((b) => (b.onclick = () => { etaTab = b.dataset.etab; P.eta(main); }));
     $$('[data-efmt]', main).forEach((b) => (b.onclick = () => { etaFormat = b.dataset.efmt; P.eta(main); }));
@@ -428,7 +428,7 @@
         : rawHtml('<p class="small muted" style="margin:0">امسح أي باركود داخل الحقل أعلاه لتسجيل سرعة القراءة والتأكد من جاهزية القارئ.</p>'));
     };
 
-    main.innerHTML = `<div class="page stack">
+    setSafeHtml(main, safeHtml`<div class="page stack">
       <div class="page-head">
         <div>
           <h1>استوديو اختبار الطابعات والميزان والباركود</h1>
@@ -463,7 +463,7 @@
             <button class="btn sm ${printerMode === 'a4' ? 'primary' : ''}" type="button" data-pmode="a4">ورق A4</button>
           </div>
           <div class="card flat stack" style="gap:6px;padding:12px;text-align:center">
-            <b style="font-size:14px">${esc(DK.B?.businessName || 'دكان ERP')} — إيصال اختبار</b>
+            <b style="font-size:14px">${DK.B?.businessName || 'دكان ERP'} — إيصال اختبار</b>
             <div class="xs muted">معاينة المحاذاة العربية والأرقام والباركود (${printerMode === 'a4' ? '190mm' : printerMode === 'thermal58' ? '48mm' : '72mm'})</div>
             <hr style="border:0;border-top:1px dashed var(--line-strong);margin:2px 0">
             <div class="row small"><span class="grow">صنف تجريبي × 1.250 كجم</span><b class="num">125.50</b></div>
@@ -471,7 +471,7 @@
             <img src="/api/barcode.svg?code=TEST-DUKKAN" alt="باركود اختبار" style="height:40px;margin:4px auto 0;max-width:100%">
           </div>
           <div class="row wrap">
-            <button class="btn primary" type="button" id="hw-print-test">${icon('print')} طباعة صفحة اختبار</button>
+            <button class="btn primary" type="button" id="hw-print-test">${rawHtml(icon('print'))} طباعة صفحة اختبار</button>
             <button class="btn sm soft" type="button" id="hw-escpos-btn">توليد ملف ESC/POS + درج الكاش</button>
             <button class="btn sm" type="button" id="hw-beep-test">اختبار صوت النجاح</button>
           </div>
@@ -485,9 +485,9 @@
             <p class="small muted" style="margin:2px 0 0">اضبط تنسيق ملصق الميزان واختبر فك الكود (الوزن بالجرام ← كجم أو السعر بالقرش ← جنيه) مباشرة.</p>
           </div>
           <span class="spacer"></span>
-          ${hasSerial ? `<button class="btn sm soft" type="button" id="hw-serial-btn">${serialActive ? 'قطع اتصال الميزان' : 'قراءة مباشرة عبر USB/Serial'}</button>` : '<span class="pill off">Web Serial غير مدعوم بهذا المتصفح</span>'}
+          ${hasSerial ? safeHtml`<button class="btn sm soft" type="button" id="hw-serial-btn">${serialActive ? 'قطع اتصال الميزان' : 'قراءة مباشرة عبر USB/Serial'}</button>` : rawHtml('<span class="pill off">Web Serial غير مدعوم بهذا المتصفح</span>')}
         </div>
-        ${hasSerial ? `<div class="notice small" id="hw-serial-out" style="display:${serialActive ? 'block' : 'none'}">بانتظار قراءة الوزن من الميزان…</div>` : `<div class="notice small">للقراءة المباشرة من منفذ COM/USB استخدم متصفح Chrome أو Edge على الكمبيوتر. أما تحليل ملصق باركود الميزان (EAN-13) فيعمل على جميع المتصفحات والأجهزة.</div>`}
+        ${hasSerial ? safeHtml`<div class="notice small" id="hw-serial-out" style="display:${serialActive ? 'block' : 'none'}">بانتظار قراءة الوزن من الميزان…</div>` : rawHtml('<div class="notice small">للقراءة المباشرة من منفذ COM/USB استخدم متصفح Chrome أو Edge على الكمبيوتر. أما تحليل ملصق باركود الميزان (EAN-13) فيعمل على جميع المتصفحات والأجهزة.</div>')}
 
         <div class="grid2" style="gap:16px">
           <div class="stack">
@@ -507,13 +507,13 @@
 
           <form id="hw-cfg-form" class="stack" style="gap:10px">
             <div class="grid2">
-              <label class="field">البادئات المسموحة (مفصولة بفاصلة)<input name="prefixes" class="ltr mono" value="${esc((sb.prefixes || ['20', '21', '22', '23']).join(','))}"></label>
-              <label class="field">وضع القيمة<select name="mode"><option value="weight"${sb.mode !== 'price' ? ' selected' : ''}>الوزن (جرام ← كجم)</option><option value="price"${sb.mode === 'price' ? ' selected' : ''}>السعر (قرش ← جنيه)</option></select></label>
+              <label class="field">البادئات المسموحة (مفصولة بفاصلة)<input name="prefixes" class="ltr mono" value="${(sb.prefixes || ['20', '21', '22', '23']).join(',')}"></label>
+              <label class="field">وضع القيمة<select name="mode"><option value="weight"${rawHtml(sb.mode !== 'price' ? ' selected' : '')}>الوزن (جرام ← كجم)</option><option value="price"${rawHtml(sb.mode === 'price' ? ' selected' : '')}>السعر (قرش ← جنيه)</option></select></label>
             </div>
             <div class="grid3">
-              <label class="field">طول كود الصنف<input name="codeLength" type="number" min="3" max="7" value="${esc(sb.codeLength || 5)}"></label>
-              <label class="field">طول القيمة<input name="valueLength" type="number" min="3" max="7" value="${esc(sb.valueLength || 5)}"></label>
-              <label class="field">معامل القسمة<input name="divisor" type="number" min="1" value="${esc(sb.mode === 'price' ? (sb.priceDivisor || 100) : (sb.weightDivisor || 1000))}"></label>
+              <label class="field">طول كود الصنف<input name="codeLength" type="number" min="3" max="7" value="${sb.codeLength || 5}"></label>
+              <label class="field">طول القيمة<input name="valueLength" type="number" min="3" max="7" value="${sb.valueLength || 5}"></label>
+              <label class="field">معامل القسمة<input name="divisor" type="number" min="1" value="${sb.mode === 'price' ? (sb.priceDivisor || 100) : (sb.weightDivisor || 1000)}"></label>
             </div>
             <div class="row">
               <button class="btn sm soft" type="submit">حفظ إعدادات الميزان</button>
@@ -521,7 +521,7 @@
           </form>
         </div>
       </section>
-    </div>`;
+    </div>`);
 
     renderLog();
 

@@ -76,14 +76,14 @@
     const pr = document.getElementById('print');
     if (!pr) return;
     pr.className = 'a4';
-    const bName = esc(DK().B?.businessName || 'Dukkan ERP');
-    pr.innerHTML = `<div dir="rtl" style="font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif">
+    const bName = DK().B?.businessName || 'Dukkan ERP';
+    setSafeHtml(pr, safeHtml`<div dir="rtl" style="font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px">
         <div><h2 style="margin:0">${bName}</h2><div>سند تسوية عهدة مندوب مبيعات</div></div>
-        <div style="text-align:left"><b>رقم التسوية: #${num(s.no)}</b><div>${dt(s.closedAt)}</div><div>المندوب: ${esc(s.repName)} (${esc(s.repCode)})</div></div>
+        <div style="text-align:left"><b>رقم التسوية: #${num(s.no)}</b><div>${dt(s.closedAt)}</div><div>المندوب: ${s.repName} (${s.repCode})</div></div>
       </div>
       <table>
-        <thead><tr><th>البيان</th><th>المبلغ (${esc(cur())})</th></tr></thead>
+        <thead><tr><th>البيان</th><th>المبلغ (${cur()})</th></tr></thead>
         <tbody>
           <tr><td>إجمالي المبيعات (${num(s.invoicesCount)} فاتورة)</td><td class="mono">${num(s.salesTotal)}</td></tr>
           <tr><td>المبيعات النقدية</td><td class="mono">${num(s.cashSales)}</td></tr>
@@ -98,14 +98,14 @@
           <tr><td><b>فرق الكاش (عجز / زيادة)</b></td><td class="mono"><b>${num(s.cashVariance)}</b></td></tr>
         </tbody>
       </table>
-      ${s.returnedItems?.length ? `<h3>البضاعة المرتجعة للمخزن</h3><table><thead><tr><th>الصنف</th><th>الكمية</th><th>الحالة</th></tr></thead><tbody>${s.returnedItems.map((it) => `<tr><td>${esc(it.name)}</td><td class="mono">${num(it.qty)} ${esc(it.unit || '')}</td><td>${it.bucket === 'damaged' ? 'تالف/منتهي' : 'سليم'}</td></tr>`).join('')}</tbody></table>` : ''}
-      ${s.stockVariances?.length ? `<h3>فروقات الجرد</h3><table><thead><tr><th>الصنف</th><th>دفتري</th><th>فعلي</th><th>الفرق</th></tr></thead><tbody>${s.stockVariances.map((v) => `<tr><td>${esc(v.name)}</td><td class="mono">${num(v.bookQty)}</td><td class="mono">${num(v.countedQty)}</td><td class="mono">${num(v.variance)}</td></tr>`).join('')}</tbody></table>` : ''}
-      ${s.note ? `<p><b>ملاحظات المراجعة:</b> ${esc(s.note)}</p>` : ''}
+      ${s.returnedItems?.length ? safeHtml`<h3>البضاعة المرتجعة للمخزن</h3><table><thead><tr><th>الصنف</th><th>الكمية</th><th>الحالة</th></tr></thead><tbody>${s.returnedItems.map((it) => safeHtml`<tr><td>${it.name}</td><td class="mono">${num(it.qty)} ${it.unit || ''}</td><td>${it.bucket === 'damaged' ? 'تالف/منتهي' : 'سليم'}</td></tr>`)}</tbody></table>` : ''}
+      ${s.stockVariances?.length ? safeHtml`<h3>فروقات الجرد</h3><table><thead><tr><th>الصنف</th><th>دفتري</th><th>فعلي</th><th>الفرق</th></tr></thead><tbody>${s.stockVariances.map((v) => safeHtml`<tr><td>${v.name}</td><td class="mono">${num(v.bookQty)}</td><td class="mono">${num(v.countedQty)}</td><td class="mono">${num(v.variance)}</td></tr>`)}</tbody></table>` : ''}
+      ${s.note ? safeHtml`<p><b>ملاحظات المراجعة:</b> ${s.note}</p>` : ''}
       <div style="display:flex;justify-content:space-between;margin-top:40px">
         <div>توقيع المندوب: ________________________</div>
         <div>توقيع المالك / المحاسب: ________________________</div>
       </div>
-    </div>`;
+    </div>`);
     window.print();
   }
 
@@ -113,14 +113,14 @@
     const pr = document.getElementById('print');
     if (!pr) return;
     pr.className = 'a4';
-    pr.innerHTML = `<div dir="rtl" style="font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif">
-      <h2 style="margin:0 0 4px">كشف عهدة المندوب: ${esc(rep.name)} (${esc(rep.code)})</h2>
-      <div style="font-size:12px;margin-bottom:12px">${esc(DK().B?.businessName || '')} · ${dt(new Date().toISOString())}</div>
+    setSafeHtml(pr, safeHtml`<div dir="rtl" style="font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif">
+      <h2 style="margin:0 0 4px">كشف عهدة المندوب: ${rep.name} (${rep.code})</h2>
+      <div style="font-size:12px;margin-bottom:12px">${DK().B?.businessName || ''} · ${dt(new Date().toISOString())}</div>
       <table>
         <thead><tr><th>الصنف</th><th>الوحدة</th><th>المستلم</th><th>المباع</th><th>مرتجع سليم</th><th>تالف</th><th>محوّل</th><th>المتبقي سليم</th><th>المتبقي تالف</th></tr></thead>
-        <tbody>${items.map((it) => `<tr><td>${esc(it.name)}</td><td>${esc(it.unit)}</td><td class="mono">${num(it.received)}</td><td class="mono">${num(it.sold)}</td><td class="mono">${num(it.returnedGood)}</td><td class="mono">${num(it.returnedDamaged)}</td><td class="mono">${num(it.transferredIn - it.transferredOut)}</td><td class="mono"><b>${num(it.remainingGood)}</b></td><td class="mono">${num(it.remainingDamaged)}</td></tr>`).join('')}</tbody>
+        <tbody>${items.map((it) => safeHtml`<tr><td>${it.name}</td><td>${it.unit}</td><td class="mono">${num(it.received)}</td><td class="mono">${num(it.sold)}</td><td class="mono">${num(it.returnedGood)}</td><td class="mono">${num(it.returnedDamaged)}</td><td class="mono">${num(it.transferredIn - it.transferredOut)}</td><td class="mono"><b>${num(it.remainingGood)}</b></td><td class="mono">${num(it.remainingDamaged)}</td></tr>`)}</tbody>
       </table>
-    </div>`;
+    </div>`);
     window.print();
   }
 
@@ -150,7 +150,7 @@
     window.addEventListener('hashchange', onRepsHashLeave);
 
     async function reload() {
-      main.innerHTML = DK().skeleton(4);
+      setSafeHtml(main, rawHtml(DK().skeleton(4)));
       const [d, r, s] = await Promise.all([
         api('/api/reps/dashboard'),
         api('/api/reps/requests'),
@@ -353,40 +353,40 @@
 
     async function paintRouteTab(container) {
       if (!dash.reps.length) {
-        container.innerHTML = '<div class="card empty"><b>أضف مندوبًا أولًا لتعيين خط السير.</b></div>';
+        setSafeHtml(container, rawHtml('<div class="card empty"><b>أضف مندوبًا أولًا لتعيين خط السير.</b></div>'));
         return;
       }
       const routeData = await api(`/api/reps/${selectedRouteRepId}/route`);
       const assignedIds = new Set((routeData.stops || []).map((s) => s.id));
       const allCustomers = dash.customers || [];
 
-      container.innerHTML = `<div class="stack" style="gap:14px">
+      setSafeHtml(container, safeHtml`<div class="stack" style="gap:14px">
         <div class="row" style="align-items:center;flex-wrap:wrap;gap:10px">
-          <label class="field" style="min-width:240px;margin:0">اختيار المندوب<select id="rtRepSel">${dash.reps.map((r) => `<option value="${esc(r.id)}" ${r.id === selectedRouteRepId ? 'selected' : ''}>${esc(r.name)} (${esc(r.code)})</option>`).join('')}</select></label>
+          <label class="field" style="min-width:240px;margin:0">اختيار المندوب<select id="rtRepSel">${dash.reps.map((r) => safeHtml`<option value="${r.id}"${rawHtml(r.id === selectedRouteRepId ? ' selected' : '')}>${r.name} (${r.code})</option>`)}</select></label>
           <span class="spacer"></span>
           <span class="small muted">عملاء خط السير: <b>${num((routeData.stops || []).length)}</b> · زيارات مسجلة: <b>${num((routeData.visits || []).length)}</b></span>
         </div>
         <div class="grid2" style="gap:14px;align-items:start">
           <div class="card stack" style="gap:10px">
             <h3 style="margin:0">تخصيص العملاء للمندوب</h3>
-            ${allCustomers.length ? allCustomers.map((c) => `<label class="row" style="padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer;gap:8px">
-              <input type="checkbox" data-assign-cid="${esc(c.id)}" ${assignedIds.has(c.id) ? 'checked' : ''}>
-              <span><b>${esc(c.name)}</b> <span class="small muted">· ${esc(c.phone || 'بدون هاتف')} · رصيد: ${num(c.balance)}</span></span>
-            </label>`).join('') : '<p class="small muted">لا يوجد عملاء مسجلون بعد. يمكن للمندوب إضافة عملاء مباشرة من موبايله.</p>'}
+            ${allCustomers.length ? allCustomers.map((c) => safeHtml`<label class="row" style="padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer;gap:8px">
+              <input type="checkbox" data-assign-cid="${c.id}"${rawHtml(assignedIds.has(c.id) ? ' checked' : '')}>
+              <span><b>${c.name}</b> <span class="small muted">· ${c.phone || 'بدون هاتف'} · رصيد: ${num(c.balance)}</span></span>
+            </label>`) : rawHtml('<p class="small muted">لا يوجد عملاء مسجلون بعد. يمكن للمندوب إضافة عملاء مباشرة من موبايله.</p>')}
           </div>
           <div class="card stack" style="gap:10px">
             <h3 style="margin:0">آخر الزيارات الميدانية</h3>
             ${(routeData.visits || []).length ? (routeData.visits || []).slice(0, 20).map((v) => {
               const outLabel = v.outcome === 'sale' ? 'تم بيع' : v.outcome === 'collection' ? 'تحصيل' : v.outcome === 'return' ? 'مرتجع' : `عدم بيع (${v.reason})`;
               const mapUrl = osmLink(v.geo);
-              return `<div style="padding:8px 0;border-bottom:1px solid var(--line)">
-                <div class="row"><b>${esc(v.partyName)}</b><span class="spacer"></span><span class="small">${esc(outLabel)}</span></div>
-                <div class="rep-meta-line">${dt(v.createdAt)}${v.note ? ` · ${esc(v.note)}` : ''}${mapUrl ? ` · <a href="${mapUrl}" target="_blank" rel="noopener">عرض على الخريطة</a>` : ''}</div>
+              return safeHtml`<div style="padding:8px 0;border-bottom:1px solid var(--line)">
+                <div class="row"><b>${v.partyName}</b><span class="spacer"></span><span class="small">${outLabel}</span></div>
+                <div class="rep-meta-line">${dt(v.createdAt)}${v.note ? ` · ${v.note}` : ''}${mapUrl ? safeHtml` · <a href="${safeUrl(mapUrl)}" target="_blank" rel="noopener">عرض على الخريطة</a>` : ''}</div>
               </div>`;
-            }).join('') : '<p class="small muted">لا توجد زيارات مسجلة لهذا المندوب حتى الآن.</p>'}
+            }) : rawHtml('<p class="small muted">لا توجد زيارات مسجلة لهذا المندوب حتى الآن.</p>')}
           </div>
         </div>
-      </div>`;
+      </div>`);
 
       container.querySelector('#rtRepSel').onchange = (e) => { selectedRouteRepId = e.target.value; paint(); };
       container.querySelectorAll('[data-assign-cid]').forEach((cb) => {
@@ -404,7 +404,7 @@
     }
 
     async function paintLiveMapTab(container) {
-      container.innerHTML = `<div class="stack" style="gap:12px">
+      setSafeHtml(container, safeHtml`<div class="stack" style="gap:12px">
         <div class="row" style="align-items:center;flex-wrap:wrap;gap:8px">
           <div class="reps-legend">
             <span><i style="background:#059669"></i> في يوم العمل</span>
@@ -412,13 +412,13 @@
             <span><i style="background:#dc2626"></i> طوارئ / موقع وهمي</span>
           </div>
           <span class="spacer"></span>
-          <label class="small row" style="gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="liveAutoCb" ${liveAutoRefresh ? 'checked' : ''}> تحديث تلقائي (30 ث)</label>
+          <label class="small row" style="gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="liveAutoCb"${rawHtml(liveAutoRefresh ? ' checked' : '')}> تحديث تلقائي (30 ث)</label>
           <button class="btn sm" type="button" id="refreshLiveMap">تحديث الموقع الآن</button>
         </div>
         <div id="liveMapCanvas"></div>
         <div id="liveSosBox"></div>
         <div id="liveRepsTable"></div>
-      </div>`;
+      </div>`);
       const data = await api('/api/reps/map/live');
       const liveReps = data.reps || [];
       const markers = liveReps.filter((r) => r.lastLocation).map((r) => ({
@@ -445,19 +445,19 @@
         }));
       }
 
-      container.querySelector('#liveRepsTable').innerHTML = liveReps.length
-        ? `<div class="reps-tbl-wrap"><table class="reps-tbl">
+      setSafeHtml(container.querySelector('#liveRepsTable'), liveReps.length
+        ? safeHtml`<div class="reps-tbl-wrap"><table class="reps-tbl">
           <thead><tr><th>المندوب</th><th>الحالة</th><th>آخر تحديث GPS</th><th>البطارية</th><th>موقع وهمي</th><th></th></tr></thead>
-          <tbody>${liveReps.map((r) => `<tr>
-            <td><b>${esc(r.name)}</b> <span class="muted small">(${esc(r.code)})</span></td>
+          <tbody>${liveReps.map((r) => safeHtml`<tr>
+            <td><b>${r.name}</b> <span class="muted small">(${r.code})</span></td>
             <td><span class="reps-status-dot ${r.hasActiveSos || r.mockLocationLocked ? 'bad' : r.activeShift ? 'on' : 'off'}"></span> ${r.activeShift ? 'يعمل الآن' : 'متوقف'}</td>
             <td>${r.lastLocation ? dt(r.lastLocation.capturedAt || r.lastLocation.at) : 'لا توجد إشارة بعد'}</td>
             <td class="mono">${r.lastLocation?.battery != null ? `${num(r.lastLocation.battery)}%` : '—'}</td>
             <td style="color:${r.mockLocationLocked ? 'var(--bad,#dc2626)' : 'inherit'}">${r.mockLocationLocked ? 'مكتشف (موقوف)' : 'سليم'}</td>
-            <td>${r.lastLocation ? `<a class="small" href="${osmLink(r.lastLocation)}" target="_blank" rel="noopener">خريطة</a>` : '—'}</td>
-          </tr>`).join('')}</tbody>
+            <td>${r.lastLocation ? safeHtml`<a class="small" href="${safeUrl(osmLink(r.lastLocation))}" target="_blank" rel="noopener">خريطة</a>` : '—'}</td>
+          </tr>`)}</tbody>
         </table></div>`
-        : '<div class="card empty"><b>لا يوجد مندوبون نشطون.</b></div>';
+        : rawHtml('<div class="card empty"><b>لا يوجد مندوبون نشطون.</b></div>'));
 
       container.querySelector('#refreshLiveMap').onclick = () => paintLiveMapTab(container).catch((e) => toast(e.message));
       const syncLiveTimer = () => {
@@ -484,10 +484,10 @@
     }
 
     async function paintDayMapTab(container) {
-      container.innerHTML = `<div class="stack" style="gap:12px">
+      setSafeHtml(container, safeHtml`<div class="stack" style="gap:12px">
         <div class="row" style="align-items:end;flex-wrap:wrap;gap:10px">
-          <label class="field" style="min-width:200px;margin:0">المندوب<select id="dmRepSel"><option value="">كل المناديب</option>${dash.reps.map((r) => `<option value="${esc(r.id)}" ${r.id === dayMapRepId ? 'selected' : ''}>${esc(r.name)} (${esc(r.code)})</option>`).join('')}</select></label>
-          <label class="field" style="min-width:170px;margin:0">اليوم<input id="dmDate" type="date" value="${esc(dayMapDate)}"></label>
+          <label class="field" style="min-width:200px;margin:0">المندوب<select id="dmRepSel"><option value="">كل المناديب</option>${dash.reps.map((r) => safeHtml`<option value="${r.id}"${rawHtml(r.id === dayMapRepId ? ' selected' : '')}>${r.name} (${r.code})</option>`)}</select></label>
+          <label class="field" style="min-width:170px;margin:0">اليوم<input id="dmDate" type="date" value="${dayMapDate}"></label>
           <button class="btn sm primary" type="button" id="dmLoadBtn" style="min-height:40px">عرض</button>
           <span class="spacer"></span>
           <div class="reps-legend">
@@ -498,7 +498,7 @@
         </div>
         <div id="dayMapCanvas"></div>
         <div id="daySalesList"></div>
-      </div>`;
+      </div>`);
       const q = new URLSearchParams({ date: dayMapDate });
       if (dayMapRepId) q.set('repId', dayMapRepId);
       const res = await api(`/api/reps/map/day?${q.toString()}`);
@@ -547,21 +547,21 @@
       window.DKOsmMap?.render(container.querySelector('#dayMapCanvas'), { markers, polylines, fit: true });
 
       const sales = res.sales || [];
-      container.querySelector('#daySalesList').innerHTML = `<div class="card stack" style="gap:8px">
-        <h3 style="margin:0">فواتير يوم ${esc(dayMapDate)} (${num(sales.length)}) · نقاط المسار: ${num((res.track || []).length)}</h3>
-        ${sales.length ? `<div class="reps-tbl-wrap"><table class="reps-tbl">
+      setSafeHtml(container.querySelector('#daySalesList'), safeHtml`<div class="card stack" style="gap:8px">
+        <h3 style="margin:0">فواتير يوم ${dayMapDate} (${num(sales.length)}) · نقاط المسار: ${num((res.track || []).length)}</h3>
+        ${sales.length ? safeHtml`<div class="reps-tbl-wrap"><table class="reps-tbl">
           <thead><tr><th>#</th><th>الوقت</th><th>المندوب</th><th>العميل</th><th>الإجمالي</th><th>الدفع</th><th>الموقع</th></tr></thead>
-          <tbody>${sales.map((s) => `<tr>
+          <tbody>${sales.map((s) => safeHtml`<tr>
             <td class="mono">${num(s.no)}</td>
             <td>${hm(s.at)}</td>
-            <td>${esc(s.repName || '—')}</td>
-            <td>${esc(s.customer)}</td>
+            <td>${s.repName || '—'}</td>
+            <td>${s.customer}</td>
             <td class="mono">${num(s.total)}</td>
             <td>${s.method === 'credit' ? 'آجل' : s.method === 'cash' ? 'نقدي' : 'تحويل'}</td>
-            <td>${s.geo ? `<a href="${osmLink(s.geo)}" target="_blank" rel="noopener">عرض (${s.distanceFromCustomerM != null ? `${num(s.distanceFromCustomerM)}م` : 'مسجل'})</a>` : '<span class="muted">بدون GPS</span>'}</td>
-          </tr>`).join('')}</tbody>
-        </table></div>` : '<p class="small muted" style="margin:0">لا توجد مبيعات مسجلة في هذا اليوم.</p>'}
-      </div>`;
+            <td>${s.geo ? safeHtml`<a href="${safeUrl(osmLink(s.geo))}" target="_blank" rel="noopener">عرض (${s.distanceFromCustomerM != null ? `${num(s.distanceFromCustomerM)}م` : 'مسجل'})</a>` : rawHtml('<span class="muted">بدون GPS</span>')}</td>
+          </tr>`)}</tbody>
+        </table></div>` : rawHtml('<p class="small muted" style="margin:0">لا توجد مبيعات مسجلة في هذا اليوم.</p>')}
+      </div>`);
 
       container.querySelector('#dmLoadBtn').onclick = () => {
         dayMapRepId = container.querySelector('#dmRepSel').value;
@@ -582,31 +582,31 @@
         damaged_return: 'مرتجع تالف',
         cash_shortage: 'عجز كاش',
       };
-      container.innerHTML = `<div class="stack" style="gap:14px">
-        ${items.length ? `<div class="reps-tbl-wrap"><table class="reps-tbl">
+      setSafeHtml(container, safeHtml`<div class="stack" style="gap:14px">
+        ${items.length ? safeHtml`<div class="reps-tbl-wrap"><table class="reps-tbl">
           <thead><tr><th>المندوب</th><th>درجة الخطر</th><th>المستوى</th><th>أبرز المؤشرات</th></tr></thead>
-          <tbody>${items.map((it) => `<tr>
-            <td><b>${esc(it.repName)}</b>${it.activeSos ? ' · <b style="color:#dc2626">طوارئ نشطة</b>' : ''}</td>
+          <tbody>${items.map((it) => safeHtml`<tr>
+            <td><b>${it.repName}</b>${it.activeSos ? rawHtml(' · <b style="color:#dc2626">طوارئ نشطة</b>') : ''}</td>
             <td class="mono"><b>${num(it.score)}</b>/100<span class="reps-risk-bar"><b style="width:${Math.min(100, it.score)}%;background:${riskColor(it.score)}"></b></span></td>
             <td style="color:${riskColor(it.score)};font-weight:600">${riskLabel(it.score)}</td>
-            <td style="white-space:normal;min-width:260px">${(it.reasons || []).length ? it.reasons.map((rs) => esc(rs)).join(' · ') : '<span class="muted">لا توجد مؤشرات مريبة</span>'}</td>
-          </tr>`).join('')}</tbody>
-        </table></div>` : '<div class="card empty"><b>لا توجد بيانات رصد بعد.</b></div>'}
+            <td style="white-space:normal;min-width:260px">${(it.reasons || []).length ? it.reasons.join(' · ') : rawHtml('<span class="muted">لا توجد مؤشرات مريبة</span>')}</td>
+          </tr>`)}</tbody>
+        </table></div>` : rawHtml('<div class="card empty"><b>لا توجد بيانات رصد بعد.</b></div>')}
 
         <div class="card stack" style="gap:8px">
           <h3 style="margin:0">سجل الأحداث المرصودة (${num(events.length)})</h3>
-          ${events.length ? `<div class="reps-tbl-wrap"><table class="reps-tbl">
+          ${events.length ? safeHtml`<div class="reps-tbl-wrap"><table class="reps-tbl">
             <thead><tr><th>الوقت</th><th>المندوب</th><th>النوع</th><th>التفاصيل</th><th>الموقع</th></tr></thead>
-            <tbody>${events.slice(0, 60).map((ev) => `<tr>
+            <tbody>${events.slice(0, 60).map((ev) => safeHtml`<tr>
               <td>${dt(ev.at)}</td>
-              <td>${esc(ev.repName || '—')}</td>
-              <td>${esc(KIND_LABELS[ev.kind] || ev.kind || 'حدث')}</td>
-              <td style="white-space:normal;min-width:240px">${esc(ev.message || '')}</td>
-              <td>${osmLink(ev.geo) ? `<a href="${osmLink(ev.geo)}" target="_blank" rel="noopener">خريطة</a>` : '—'}</td>
-            </tr>`).join('')}</tbody>
-          </table></div>` : '<p class="small muted" style="margin:0">لا توجد أحداث أمنية أو مخالفات مسجلة.</p>'}
+              <td>${ev.repName || '—'}</td>
+              <td>${KIND_LABELS[ev.kind] || ev.kind || 'حدث'}</td>
+              <td style="white-space:normal;min-width:240px">${ev.message || ''}</td>
+              <td>${osmLink(ev.geo) ? safeHtml`<a href="${safeUrl(osmLink(ev.geo))}" target="_blank" rel="noopener">خريطة</a>` : '—'}</td>
+            </tr>`)}</tbody>
+          </table></div>` : rawHtml('<p class="small muted" style="margin:0">لا توجد أحداث أمنية أو مخالفات مسجلة.</p>')}
         </div>
-      </div>`;
+      </div>`);
     }
 
     async function paintAttendanceTab(container) {
@@ -615,27 +615,27 @@
       if (attDate) q.set('date', attDate);
       const res = await api(`/api/reps/attendance?${q.toString()}`);
       const shifts = res.shifts || [];
-      container.innerHTML = `<div class="stack" style="gap:12px">
+      setSafeHtml(container, safeHtml`<div class="stack" style="gap:12px">
         <div class="row" style="align-items:end;flex-wrap:wrap;gap:10px">
-          <label class="field" style="min-width:200px;margin:0">المندوب<select id="attRepSel"><option value="">الكل</option>${dash.reps.map((r) => `<option value="${esc(r.id)}" ${r.id === attRepId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
-          <label class="field" style="min-width:170px;margin:0">التاريخ<input id="attDate" type="date" value="${esc(attDate)}"></label>
+          <label class="field" style="min-width:200px;margin:0">المندوب<select id="attRepSel"><option value="">الكل</option>${dash.reps.map((r) => safeHtml`<option value="${r.id}"${rawHtml(r.id === attRepId ? ' selected' : '')}>${r.name}</option>`)}</select></label>
+          <label class="field" style="min-width:170px;margin:0">التاريخ<input id="attDate" type="date" value="${attDate}"></label>
           <button class="btn sm primary" type="button" id="attFilterBtn" style="min-height:40px">تصفية</button>
-          ${attDate || attRepId ? `<button class="btn sm" type="button" id="attClearBtn" style="min-height:40px">مسح</button>` : ''}
+          ${attDate || attRepId ? rawHtml('<button class="btn sm" type="button" id="attClearBtn" style="min-height:40px">مسح</button>') : ''}
         </div>
-        ${shifts.length ? `<div class="reps-tbl-wrap"><table class="reps-tbl">
+        ${shifts.length ? safeHtml`<div class="reps-tbl-wrap"><table class="reps-tbl">
           <thead><tr><th>التاريخ</th><th>المندوب</th><th>بدأت</th><th>انتهت</th><th>المدة</th><th>الفواتير</th><th>المبيعات</th><th>الموقع</th></tr></thead>
-          <tbody>${shifts.map((s) => `<tr>
-            <td class="mono">${esc(s.date)}</td>
-            <td><b>${esc(s.repName)}</b></td>
+          <tbody>${shifts.map((s) => safeHtml`<tr>
+            <td class="mono">${s.date}</td>
+            <td><b>${s.repName}</b></td>
             <td>${hm(s.startedAt)}</td>
-            <td>${s.endedAt ? hm(s.endedAt) : '<b style="color:#059669">يعمل الآن</b>'}</td>
+            <td>${s.endedAt ? hm(s.endedAt) : rawHtml('<b style="color:#059669">يعمل الآن</b>')}</td>
             <td class="mono">${s.durationMinutes != null ? `${num(s.durationMinutes)} د` : '—'}</td>
             <td class="mono">${num(s.salesCount || 0)}</td>
             <td class="mono">${num(s.salesTotal || 0)}</td>
-            <td>${osmLink(s.startGeo) ? `<a href="${osmLink(s.startGeo)}" target="_blank" rel="noopener">البداية</a>` : '—'}${osmLink(s.endGeo) ? ` · <a href="${osmLink(s.endGeo)}" target="_blank" rel="noopener">النهاية</a>` : ''}</td>
-          </tr>`).join('')}</tbody>
-        </table></div>` : '<div class="card empty"><b>لا توجد ورديات حضور مسجلة.</b></div>'}
-      </div>`;
+            <td>${osmLink(s.startGeo) ? safeHtml`<a href="${safeUrl(osmLink(s.startGeo))}" target="_blank" rel="noopener">البداية</a>` : '—'}${osmLink(s.endGeo) ? safeHtml` · <a href="${safeUrl(osmLink(s.endGeo))}" target="_blank" rel="noopener">النهاية</a>` : ''}</td>
+          </tr>`)}</tbody>
+        </table></div>` : rawHtml('<div class="card empty"><b>لا توجد ورديات حضور مسجلة.</b></div>')}
+      </div>`);
       container.querySelector('#attFilterBtn').onclick = () => {
         attRepId = container.querySelector('#attRepSel').value;
         attDate = container.querySelector('#attDate').value;
@@ -648,13 +648,13 @@
     async function paintAlertsTab(container) {
       const res = await api('/api/reps/alerts');
       const alerts = res.alerts || [];
-      container.innerHTML = `<div class="stack" style="gap:8px">
-        ${alerts.length ? alerts.map((al) => `<div class="reps-alert ${al.severity === 'bad' ? 'bad' : al.severity === 'warn' ? 'warn' : ''}">
-          <span style="flex:1"><b>${al.kind === 'sos' ? 'طوارئ: ' : al.kind === 'mock_location' ? 'موقع وهمي: ' : ''}</b>${esc(al.message)}${osmLink(al.geo) ? ` · <a href="${osmLink(al.geo)}" target="_blank" rel="noopener">خريطة</a>` : ''}</span>
+      setSafeHtml(container, safeHtml`<div class="stack" style="gap:8px">
+        ${alerts.length ? alerts.map((al) => safeHtml`<div class="reps-alert ${al.severity === 'bad' ? 'bad' : al.severity === 'warn' ? 'warn' : ''}">
+          <span style="flex:1"><b>${al.kind === 'sos' ? 'طوارئ: ' : al.kind === 'mock_location' ? 'موقع وهمي: ' : ''}</b>${al.message}${osmLink(al.geo) ? safeHtml` · <a href="${safeUrl(osmLink(al.geo))}" target="_blank" rel="noopener">خريطة</a>` : ''}</span>
           <span class="xs muted">${dt(al.at)}</span>
-          ${!al.read ? `<button class="btn xs" type="button" data-ra="${esc(al.id)}">تمت القراءة</button>` : '<span class="xs muted">مقروء</span>'}
-        </div>`).join('') : '<div class="card empty"><b>لا توجد تنبيهات.</b></div>'}
-      </div>`;
+          ${!al.read ? safeHtml`<button class="btn xs" type="button" data-ra="${al.id}">تمت القراءة</button>` : rawHtml('<span class="xs muted">مقروء</span>')}
+        </div>`) : rawHtml('<div class="card empty"><b>لا توجد تنبيهات.</b></div>')}
+      </div>`);
       container.querySelectorAll('[data-ra]').forEach((b) => (b.onclick = async () => {
         await api(`/api/reps/alerts/${b.dataset.ra}/read`, { method: 'POST', body: {} });
         await paintAlertsTab(container);
@@ -667,7 +667,7 @@
       const pendTotal = (pc.stockRequests || 0) + (pc.transfers || 0) + (pc.damagedReturns || 0) + (pc.creditRequests || 0);
       const unreadAlerts = (dash.alerts || []).length;
 
-      main.innerHTML = `<div class="page stack" style="gap:16px">
+      setSafeHtml(main, safeHtml`<div class="page stack" style="gap:16px">
         <div class="row" style="align-items:center;flex-wrap:wrap;gap:10px">
           <div>
             <h1 style="margin:0">إدارة المناديب والمندوبات</h1>
@@ -680,17 +680,17 @@
         </div>
 
         <div class="grid4" style="gap:12px">
-          <div class="kpi"><small>بضاعة في عهدة المناديب</small><b class="mono">${num(t.stockUnitsInField)} وحدة</b><div class="rep-meta-line">تالف: ${num(t.damagedUnitsInField)} · ${num(t.stockValueInField)} ${esc(cur())}</div></div>
-          <div class="kpi"><small>مبيعات الفترة الحالية</small><b class="mono">${money(t.salesTotal)}</b><div class="rep-meta-line">يعمل الآن: ${num(t.activeShiftsCount || 0)}</div></div>
-          <div class="kpi"><small>الكاش المتوقع توريده</small><b class="mono">${money(t.expectedCash)}</b><div class="rep-meta-line">عمولات مستحقة: ${num(t.commissionDue)} ${esc(cur())}</div></div>
+          <div class="kpi"><small>بضاعة في عهدة المناديب</small><b class="mono">${num(t.stockUnitsInField)} وحدة</b><div class="rep-meta-line">تالف: ${num(t.damagedUnitsInField)} · ${num(t.stockValueInField)} ${cur()}</div></div>
+          <div class="kpi"><small>مبيعات الفترة الحالية</small><b class="mono">${rawHtml(money(t.salesTotal))}</b><div class="rep-meta-line">يعمل الآن: ${num(t.activeShiftsCount || 0)}</div></div>
+          <div class="kpi"><small>الكاش المتوقع توريده</small><b class="mono">${rawHtml(money(t.expectedCash))}</b><div class="rep-meta-line">عمولات مستحقة: ${num(t.commissionDue)} ${cur()}</div></div>
           <div class="kpi"><small>اعتمادات بانتظار قرارك</small><b class="mono">${num(pendTotal)}</b><div class="rep-meta-line">آجل ${num(pc.creditRequests || 0)} · بضاعة ${num(pc.stockRequests || 0)} · تحويل ${num(pc.transfers || 0)} · تالف ${num(pc.damagedReturns || 0)}</div></div>
         </div>
 
-        ${unreadAlerts ? `<div class="reps-alerts">${dash.alerts.slice(0, 4).map((al) => `<div class="reps-alert ${al.severity === 'bad' ? 'bad' : al.severity === 'warn' ? 'warn' : ''}">
-          <span style="flex:1">${esc(al.message)}${osmLink(al.geo) ? ` · <a href="${osmLink(al.geo)}" target="_blank" rel="noopener">عرض الموقع</a>` : ''}</span>
+        ${unreadAlerts ? safeHtml`<div class="reps-alerts">${dash.alerts.slice(0, 4).map((al) => safeHtml`<div class="reps-alert ${al.severity === 'bad' ? 'bad' : al.severity === 'warn' ? 'warn' : ''}">
+          <span style="flex:1">${al.message}${osmLink(al.geo) ? safeHtml` · <a href="${safeUrl(osmLink(al.geo))}" target="_blank" rel="noopener">عرض الموقع</a>` : ''}</span>
           <span class="xs muted">${dt(al.at)}</span>
-          <button class="btn xs" type="button" data-read-alert="${esc(al.id)}">تمت القراءة</button>
-        </div>`).join('')}</div>` : ''}
+          <button class="btn xs" type="button" data-read-alert="${al.id}">تمت القراءة</button>
+        </div>`)}</div>` : ''}
 
         <div class="reps-tabs" role="tablist">
           <button class="reps-tab ${activeTab === 'overview' ? 'active' : ''}" type="button" data-rtab="overview">المناديب والعهدة</button>
@@ -706,7 +706,7 @@
         </div>
 
         <div id="repsTabBody"></div>
-      </div>`;
+      </div>`);
 
       main.querySelector('#addRepBtn').onclick = () => openRepForm(null);
       main.querySelectorAll('[data-rtab]').forEach((btn) => {
@@ -723,25 +723,25 @@
 
       if (activeTab === 'overview') {
         if (!dash.reps.length) {
-          body.innerHTML = `<div class="card empty"><b>لا يوجد مناديب مبيعات حتى الآن</b><p class="small muted">أضف أول مندوب لإنشاء مخزن عهدته السليمة والتالفة وحساب دخوله من الموبايل فورًا.</p><button class="btn primary" type="button" id="emptyAddRep">+ إضافة أول مندوب</button></div>`;
+          setSafeHtml(body, rawHtml(`<div class="card empty"><b>لا يوجد مناديب مبيعات حتى الآن</b><p class="small muted">أضف أول مندوب لإنشاء مخزن عهدته السليمة والتالفة وحساب دخوله من الموبايل فورًا.</p><button class="btn primary" type="button" id="emptyAddRep">+ إضافة أول مندوب</button></div>`));
           body.querySelector('#emptyAddRep').onclick = () => openRepForm(null);
           return;
         }
-        body.innerHTML = `<div class="reps-grid">${dash.reps.map((r) => {
+        setSafeHtml(body, safeHtml`<div class="reps-grid">${dash.reps.map((r) => {
           const score = r.risk?.score || 0;
           const isBound = Boolean(r.boundDevice?.label || r.boundDevice?.id || r.boundDeviceLabel);
           const devLabel = r.boundDevice?.label || r.boundDeviceLabel || '';
           const shiftOn = Boolean(r.activeShift);
-          return `<div class="rep-card ${r.risk?.activeSos ? 'alert-sos' : ''}">
+          return safeHtml`<div class="rep-card ${r.risk?.activeSos ? 'alert-sos' : ''}">
           <div class="row" style="align-items:flex-start">
             <div>
-              <b style="font-size:16px">${esc(r.name)}</b>
+              <b style="font-size:16px">${r.name}</b>
               <div class="rep-meta-line">
                 <span class="reps-status-dot ${r.mockLocationLocked || r.risk?.activeSos ? 'bad' : shiftOn ? 'on' : 'off'}"></span>
                 <span>${r.mockLocationLocked ? 'موقع وهمي — البيع موقوف' : shiftOn ? `يعمل الآن منذ ${hm(r.activeShift.startedAt)}` : 'متوقف'}</span>
-                · ${esc(r.code)}
+                · ${r.code}
               </div>
-              <div class="rep-meta-line">${esc(r.vehicle || 'بدون مركبة')} · عمولة ${num(r.commissionRate)}% · خصم أقصى ${num(r.maxDiscountPercent)}%</div>
+              <div class="rep-meta-line">${r.vehicle || 'بدون مركبة'} · عمولة ${num(r.commissionRate)}% · خصم أقصى ${num(r.maxDiscountPercent)}%</div>
             </div>
             <span class="spacer"></span>
             <span class="small" style="color:${riskColor(score)};font-weight:600">خطر ${num(score)}</span>
@@ -754,16 +754,16 @@
             <div class="rep-m"><small>الكاش المتوقع</small><b class="mono">${num(r.metrics.expectedCash)}</b></div>
             <div class="rep-m"><small>العمولة</small><b class="mono">${num(r.metrics.commissionDue)}</b></div>
           </div>
-          <div class="rep-meta-line">الجهاز: ${isBound ? `<b>${esc(devLabel || 'مربوط')}</b>` : 'غير مربوط'}${r.lastLocation ? ` · <a href="${osmLink(r.lastLocation)}" target="_blank" rel="noopener">آخر موقع</a>` : ''}${r.dailyTarget > 0 ? ` · الهدف: ${num(r.dailyTarget)}` : ''}</div>
+          <div class="rep-meta-line">الجهاز: ${isBound ? safeHtml`<b>${devLabel || 'مربوط'}</b>` : 'غير مربوط'}${r.lastLocation ? safeHtml` · <a href="${safeUrl(osmLink(r.lastLocation))}" target="_blank" rel="noopener">آخر موقع</a>` : ''}${r.dailyTarget > 0 ? ` · الهدف: ${num(r.dailyTarget)}` : ''}</div>
           <div class="row" style="gap:6px;flex-wrap:wrap">
-            <button class="btn sm primary" type="button" data-inv="${esc(r.id)}">العهدة</button>
-            <button class="btn sm" type="button" data-settle="${esc(r.id)}">تسوية</button>
-            <button class="btn sm" type="button" data-pair="${esc(r.id)}">ربط موبايل (QR)</button>
-            ${isBound ? `<button class="btn sm danger" type="button" data-revoke="${esc(r.id)}">إلغاء الجهاز</button>` : ''}
-            <button class="btn sm" type="button" data-edit="${esc(r.id)}">تعديل</button>
+            <button class="btn sm primary" type="button" data-inv="${r.id}">العهدة</button>
+            <button class="btn sm" type="button" data-settle="${r.id}">تسوية</button>
+            <button class="btn sm" type="button" data-pair="${r.id}">ربط موبايل (QR)</button>
+            ${isBound ? safeHtml`<button class="btn sm danger" type="button" data-revoke="${r.id}">إلغاء الجهاز</button>` : ''}
+            <button class="btn sm" type="button" data-edit="${r.id}">تعديل</button>
           </div>
         </div>`;
-        }).join('')}</div>`;
+        })}</div>`);
         body.querySelectorAll('[data-inv]').forEach((b) => (b.onclick = () => openInventoryModal(b.dataset.inv)));
         body.querySelectorAll('[data-settle]').forEach((b) => (b.onclick = () => openSettlementModal(b.dataset.settle)));
         body.querySelectorAll('[data-pair]').forEach((b) => (b.onclick = () => openPairingModal(dash.reps.find((x) => x.id === b.dataset.pair))));
@@ -784,46 +784,46 @@
         const pendingTrs = (reqData.transfers || []).filter((x) => x.status === 'requested');
         const pendingRets = (reqData.returns || []).filter((x) => x.status === 'pending_approval');
 
-        body.innerHTML = `<div class="stack" style="gap:16px">
+        setSafeHtml(body, safeHtml`<div class="stack" style="gap:16px">
           <div class="card stack" style="gap:10px">
             <h3 style="margin:0">طلبات موافقة البيع الآجل (${num(pendingCredits.length)})</h3>
-            ${pendingCredits.length ? pendingCredits.map((cr) => `<div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px">
-              <div class="row"><b>${esc(cr.repName)} — ${esc(cr.partyName || 'عميل')}</b><span class="spacer"></span><b class="mono">${num(cr.total)} ${esc(cur())}</b></div>
-              <div class="rep-meta-line">المبلغ الآجل: <b class="mono">${num(cr.creditAmount)}</b> · المقدم: <span class="mono">${num(cr.paid || 0)}</span> · ${dt(cr.createdAt)}${osmLink(cr.geo) ? ` · <a href="${osmLink(cr.geo)}" target="_blank" rel="noopener">موقع البيع</a>` : ''}</div>
-              <div class="small">${(cr.items || []).map((it) => `${esc(it.name || '')}: ${num(it.qty)} ${esc(it.unit || '')}`).join(' · ')}</div>
-              ${(cr.creditOverrideMessage || cr.creditWarning) ? `<div class="reps-alert warn">${esc(cr.creditOverrideMessage || cr.creditWarning)}</div>` : ''}
-              <div class="row" style="gap:6px"><button class="btn sm primary" type="button" data-app-cr="${esc(cr.id)}">اعتماد وإصدار الفاتورة الآجلة</button><button class="btn sm danger" type="button" data-rej-cr="${esc(cr.id)}">رفض</button></div>
-            </div>`).join('') : '<p class="small muted" style="margin:0">لا توجد طلبات بيع آجل معلقة.</p>'}
+            ${pendingCredits.length ? pendingCredits.map((cr) => safeHtml`<div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px">
+              <div class="row"><b>${cr.repName} — ${cr.partyName || 'عميل'}</b><span class="spacer"></span><b class="mono">${num(cr.total)} ${cur()}</b></div>
+              <div class="rep-meta-line">المبلغ الآجل: <b class="mono">${num(cr.creditAmount)}</b> · المقدم: <span class="mono">${num(cr.paid || 0)}</span> · ${dt(cr.createdAt)}${osmLink(cr.geo) ? safeHtml` · <a href="${safeUrl(osmLink(cr.geo))}" target="_blank" rel="noopener">موقع البيع</a>` : ''}</div>
+              <div class="small">${(cr.items || []).map((it) => `${it.name || ''}: ${num(it.qty)} ${it.unit || ''}`).join(' · ')}</div>
+              ${(cr.creditOverrideMessage || cr.creditWarning) ? safeHtml`<div class="reps-alert warn">${cr.creditOverrideMessage || cr.creditWarning}</div>` : ''}
+              <div class="row" style="gap:6px"><button class="btn sm primary" type="button" data-app-cr="${cr.id}">اعتماد وإصدار الفاتورة الآجلة</button><button class="btn sm danger" type="button" data-rej-cr="${cr.id}">رفض</button></div>
+            </div>`) : rawHtml('<p class="small muted" style="margin:0">لا توجد طلبات بيع آجل معلقة.</p>')}
           </div>
 
           <div class="card stack" style="gap:10px">
             <h3 style="margin:0">طلبات بضاعة من المناديب (${num(pendingReqs.length)})</h3>
-            ${pendingReqs.length ? pendingReqs.map((r) => `<div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px">
-              <div class="row"><b>طلب #${num(r.no)} — ${esc(r.repName)}</b><span class="spacer"></span><span class="small muted">${dt(r.createdAt)}</span></div>
-              <div class="small">${r.items.map((it) => `${esc(it.name)}: ${num(it.qty)} ${esc(it.unit)}`).join(' · ')}</div>
-              ${r.note ? `<div class="small muted">${esc(r.note)}</div>` : ''}
-              <div class="row" style="gap:6px"><button class="btn sm primary" type="button" data-app-req="${esc(r.id)}">موافقة وصرف البضاعة</button><button class="btn sm danger" type="button" data-rej-req="${esc(r.id)}">رفض</button></div>
-            </div>`).join('') : '<p class="small muted" style="margin:0">لا توجد طلبات بضاعة معلقة.</p>'}
+            ${pendingReqs.length ? pendingReqs.map((r) => safeHtml`<div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px">
+              <div class="row"><b>طلب #${num(r.no)} — ${r.repName}</b><span class="spacer"></span><span class="small muted">${dt(r.createdAt)}</span></div>
+              <div class="small">${r.items.map((it) => `${it.name}: ${num(it.qty)} ${it.unit}`).join(' · ')}</div>
+              ${r.note ? safeHtml`<div class="small muted">${r.note}</div>` : ''}
+              <div class="row" style="gap:6px"><button class="btn sm primary" type="button" data-app-req="${r.id}">موافقة وصرف البضاعة</button><button class="btn sm danger" type="button" data-rej-req="${r.id}">رفض</button></div>
+            </div>`) : rawHtml('<p class="small muted" style="margin:0">لا توجد طلبات بضاعة معلقة.</p>')}
           </div>
 
           <div class="card stack" style="gap:10px">
             <h3 style="margin:0">طلبات تحويل بضاعة بين المناديب (${num(pendingTrs.length)})</h3>
-            ${pendingTrs.length ? pendingTrs.map((tr) => `<div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px">
-              <div class="row"><b>تحويل #${num(tr.no)}: من ${esc(tr.fromRepName)} إلى ${esc(tr.toRepName)}</b><span class="spacer"></span><span class="small muted">${dt(tr.createdAt)}</span></div>
-              <div class="small">${tr.items.map((it) => `${esc(it.name)}: ${num(it.qty)} ${esc(it.unit)}`).join(' · ')}</div>
-              <div class="row" style="gap:6px"><button class="btn sm primary" type="button" data-app-tr="${esc(tr.id)}">اعتماد التحويل</button><button class="btn sm danger" type="button" data-rej-tr="${esc(tr.id)}">رفض</button></div>
-            </div>`).join('') : '<p class="small muted" style="margin:0">لا توجد طلبات تحويل معلقة.</p>'}
+            ${pendingTrs.length ? pendingTrs.map((tr) => safeHtml`<div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px">
+              <div class="row"><b>تحويل #${num(tr.no)}: من ${tr.fromRepName} إلى ${tr.toRepName}</b><span class="spacer"></span><span class="small muted">${dt(tr.createdAt)}</span></div>
+              <div class="small">${tr.items.map((it) => `${it.name}: ${num(it.qty)} ${it.unit}`).join(' · ')}</div>
+              <div class="row" style="gap:6px"><button class="btn sm primary" type="button" data-app-tr="${tr.id}">اعتماد التحويل</button><button class="btn sm danger" type="button" data-rej-tr="${tr.id}">رفض</button></div>
+            </div>`) : rawHtml('<p class="small muted" style="margin:0">لا توجد طلبات تحويل معلقة.</p>')}
           </div>
 
           <div class="card stack" style="gap:10px">
             <h3 style="margin:0">مرتجعات تالفة ومنتهية بانتظار الموافقة (${num(pendingRets.length)})</h3>
-            ${pendingRets.length ? pendingRets.map((rt) => `<div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px">
-              <div class="row"><b>مرتجع #${num(rt.no)} — ${esc(rt.repName)} (${rt.condition === 'expired' ? 'منتهي الصلاحية' : 'تالف'})</b><span class="spacer"></span><b class="mono">${num(rt.total)} ${esc(cur())}</b></div>
-              <div class="small">${rt.items.map((it) => `${esc(it.name)}: ${num(it.qty)} ${esc(it.unit)}`).join(' · ')}</div>
-              <div class="row" style="gap:6px"><button class="btn sm primary" type="button" data-app-ret="${esc(rt.id)}">قبول المرتجع التالف</button><button class="btn sm danger" type="button" data-rej-ret="${esc(rt.id)}">رفض</button></div>
-            </div>`).join('') : '<p class="small muted" style="margin:0">لا توجد مرتجعات تالفة معلقة.</p>'}
+            ${pendingRets.length ? pendingRets.map((rt) => safeHtml`<div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px">
+              <div class="row"><b>مرتجع #${num(rt.no)} — ${rt.repName} (${rt.condition === 'expired' ? 'منتهي الصلاحية' : 'تالف'})</b><span class="spacer"></span><b class="mono">${num(rt.total)} ${cur()}</b></div>
+              <div class="small">${rt.items.map((it) => `${it.name}: ${num(it.qty)} ${it.unit}`).join(' · ')}</div>
+              <div class="row" style="gap:6px"><button class="btn sm primary" type="button" data-app-ret="${rt.id}">قبول المرتجع التالف</button><button class="btn sm danger" type="button" data-rej-ret="${rt.id}">رفض</button></div>
+            </div>`) : rawHtml('<p class="small muted" style="margin:0">لا توجد مرتجعات تالفة معلقة.</p>')}
           </div>
-        </div>`;
+        </div>`);
 
         body.querySelectorAll('[data-app-cr]').forEach((b) => (b.onclick = async () => {
           try { await api(`/api/reps/credit-requests/${b.dataset.appCr}/approve`, { method: 'POST', body: {} }); toast('تم اعتماد الفاتورة الآجلة وخصم العهدة'); await reload(); } catch (e) { toast(e.message); }
@@ -867,23 +867,23 @@
           else if (activeTab === 'routes') await paintRouteTab(body);
         } catch (err) {
           stopLiveTimer();
-          body.innerHTML = `<div class="card empty">
+          setSafeHtml(body, safeHtml`<div class="card empty">
             <b>تعذر تحميل بيانات التبويب</b>
-            <p class="small muted">${esc(err?.message || 'حدث خطأ غير متوقع')}</p>
+            <p class="small muted">${err?.message || 'حدث خطأ غير متوقع'}</p>
             <button class="btn sm primary" type="button" id="retryRepsTab">إعادة المحاولة</button>
-          </div>`;
+          </div>`);
           body.querySelector('#retryRepsTab').onclick = () => paint();
         }
       } else if (activeTab === 'settlements') {
         if (!settlements.length) {
-          body.innerHTML = '<div class="card empty"><b>لا توجد تسويات مغلقة بعد.</b></div>';
+          setSafeHtml(body, rawHtml('<div class="card empty"><b>لا توجد تسويات مغلقة بعد.</b></div>'));
           return;
         }
-        body.innerHTML = `<div class="reps-tbl-wrap"><table class="reps-tbl">
+        setSafeHtml(body, safeHtml`<div class="reps-tbl-wrap"><table class="reps-tbl">
           <thead><tr><th>#</th><th>المندوب</th><th>التاريخ</th><th>المبيعات</th><th>التحصيل الفعلي</th><th>المصروفات</th><th>العمولة</th><th>المسلّم</th><th>الفرق</th><th></th></tr></thead>
-          <tbody>${settlements.map((s) => `<tr>
+          <tbody>${settlements.map((s) => safeHtml`<tr>
             <td class="mono">${num(s.no)}</td>
-            <td><b>${esc(s.repName)}</b></td>
+            <td><b>${s.repName}</b></td>
             <td>${dt(s.closedAt)}</td>
             <td class="mono">${num(s.salesTotal)}</td>
             <td class="mono">${num(s.actualCashCollected)}</td>
@@ -891,31 +891,31 @@
             <td class="mono">${num(s.commissionDue)}</td>
             <td class="mono">${num(s.actualCash)}</td>
             <td class="mono" style="color:${s.cashVariance < -0.01 ? 'var(--bad,#dc2626)' : 'inherit'}">${num(s.cashVariance)}</td>
-            <td><button class="btn xs" type="button" data-print-st="${esc(s.id)}">طباعة السند</button></td>
-          </tr>`).join('')}</tbody>
-        </table></div>`;
+            <td><button class="btn xs" type="button" data-print-st="${s.id}">طباعة السند</button></td>
+          </tr>`)}</tbody>
+        </table></div>`);
         body.querySelectorAll('[data-print-st]').forEach((b) => {
           b.onclick = () => printSettlementVoucher(settlements.find((x) => x.id === b.dataset.printSt));
         });
       } else if (activeTab === 'settings') {
         const s = dash.settings || {};
-        body.innerHTML = `<form id="repSettingsForm" class="card stack" style="gap:12px;max-width:720px">
+        setSafeHtml(body, safeHtml`<form id="repSettingsForm" class="card stack" style="gap:12px;max-width:720px">
           <h3 style="margin:0">السياسات والأمان لتطبيق المناديب</h3>
           <div class="rep-form-grid">
-            <label class="field">نسبة العمولة الافتراضية من التحصيل (%)<input name="defaultCommissionRate" type="number" step="0.1" min="0" max="100" value="${esc(s.defaultCommissionRate ?? 2)}"></label>
-            <label class="field">سقف الخصم الافتراضي (%)<input name="defaultMaxDiscountPercent" type="number" step="0.1" min="0" max="100" value="${esc(s.defaultMaxDiscountPercent ?? 5)}"></label>
+            <label class="field">نسبة العمولة الافتراضية من التحصيل (%)<input name="defaultCommissionRate" type="number" step="0.1" min="0" max="100" value="${s.defaultCommissionRate ?? 2}"></label>
+            <label class="field">سقف الخصم الافتراضي (%)<input name="defaultMaxDiscountPercent" type="number" step="0.1" min="0" max="100" value="${s.defaultMaxDiscountPercent ?? 5}"></label>
           </div>
           <div class="reps-checks">
-            <label><input type="checkbox" name="requireCreditApproval" ${s.requireCreditApproval !== false ? 'checked' : ''}> اشتراط موافقة المالك قبل اعتماد أي بيع آجل من التطبيق</label>
-            <label><input type="checkbox" name="blockMockLocation" ${s.blockMockLocation !== false ? 'checked' : ''}> حظر البيع وتنبيه المالك فورًا عند اكتشاف موقع وهمي (Fake GPS)</label>
-            <label><input type="checkbox" name="requireBoundDevice" ${s.requireBoundDevice ? 'checked' : ''}> قفل صارم: منع حساب المندوب من العمل إلا من جهازه المربوط بـ QR</label>
-            <label><input type="checkbox" name="requireSaleGeo" ${s.requireSaleGeo ? 'checked' : ''}> اشتراط إرسال إحداثيات GPS مع كل فاتورة بيع (بما فيها العميل العابر)</label>
-            <label><input type="checkbox" name="separateDamaged" ${s.separateDamaged ? 'checked' : ''}> فصل المرتجعات التالفة والمنتهية في مخزن تالف مستقل افتراضيًا</label>
-            <label><input type="checkbox" name="requireOwnerApprovalForDamaged" ${s.requireOwnerApprovalForDamaged ? 'checked' : ''}> اشتراط موافقة المالك قبل قبول المرتجع التالف افتراضيًا</label>
-            <label><input type="checkbox" name="strictVarianceLock" ${s.strictVarianceLock ? 'checked' : ''}> تفعيل القفل الصارم للتسوية عند وجود فروقات غير مفسّرة افتراضيًا</label>
+            <label><input type="checkbox" name="requireCreditApproval"${rawHtml(s.requireCreditApproval !== false ? ' checked' : '')}> اشتراط موافقة المالك قبل اعتماد أي بيع آجل من التطبيق</label>
+            <label><input type="checkbox" name="blockMockLocation"${rawHtml(s.blockMockLocation !== false ? ' checked' : '')}> حظر البيع وتنبيه المالك فورًا عند اكتشاف موقع وهمي (Fake GPS)</label>
+            <label><input type="checkbox" name="requireBoundDevice"${rawHtml(s.requireBoundDevice ? ' checked' : '')}> قفل صارم: منع حساب المندوب من العمل إلا من جهازه المربوط بـ QR</label>
+            <label><input type="checkbox" name="requireSaleGeo"${rawHtml(s.requireSaleGeo ? ' checked' : '')}> اشتراط إرسال إحداثيات GPS مع كل فاتورة بيع (بما فيها العميل العابر)</label>
+            <label><input type="checkbox" name="separateDamaged"${rawHtml(s.separateDamaged ? ' checked' : '')}> فصل المرتجعات التالفة والمنتهية في مخزن تالف مستقل افتراضيًا</label>
+            <label><input type="checkbox" name="requireOwnerApprovalForDamaged"${rawHtml(s.requireOwnerApprovalForDamaged ? ' checked' : '')}> اشتراط موافقة المالك قبل قبول المرتجع التالف افتراضيًا</label>
+            <label><input type="checkbox" name="strictVarianceLock"${rawHtml(s.strictVarianceLock ? ' checked' : '')}> تفعيل القفل الصارم للتسوية عند وجود فروقات غير مفسّرة افتراضيًا</label>
           </div>
           <button class="btn primary" type="submit" style="width:fit-content">حفظ السياسات</button>
-        </form>`;
+        </form>`);
         body.querySelector('#repSettingsForm').onsubmit = async (e) => {
           e.preventDefault();
           const f = e.currentTarget;
