@@ -72,11 +72,16 @@ test('checkPlanAccess enforces product, user, monthly sales quotas, and feature 
 test('multi-tenant SaaS signup isolates databases, cookies, plans, upgrades, and suspension end-to-end', async () => {
   await withSaasServer(
     async ({ base, dataDir }) => {
-      // Public plans & signup page render cleanly
+      // Public plans, add-ons, quote estimator & signup page render cleanly
       const plansRes = await (await fetch(`${base}/api/saas/plans`)).json();
-      assert.ok(plansRes.plans.some((p) => p.id === 'starter' && p.monthlyPrice === 750));
-      assert.ok(plansRes.plans.some((p) => p.id === 'scale' && p.monthlyPrice === 2900));
-      assert.ok(plansRes.plans.some((p) => p.id === 'enterprise' && p.monthlyPrice === 7900));
+      assert.ok(plansRes.plans.some((p) => p.id === 'starter' && p.monthlyPrice === 1200));
+      assert.ok(plansRes.plans.some((p) => p.id === 'scale' && p.monthlyPrice === 4500));
+      assert.ok(plansRes.plans.some((p) => p.id === 'enterprise' && p.monthlyPrice === 15000));
+      assert.ok(Array.isArray(plansRes.addons) && plansRes.addons.length >= 4);
+      assert.equal(plansRes.setupFees?.scale, 15000);
+      const estRes = await (await fetch(`${base}/api/saas/estimate?plan=scale&cycle=monthly&branches=7&reps=2`)).json();
+      assert.equal(estRes.quote.extraBranches, 2);
+      assert.equal(estRes.quote.totalMonthly, 4500 + 2 * 750 + 2 * 350);
       assert.equal((await fetch(`${base}/signup`)).status, 200);
       assert.equal((await fetch(`${base}/admin`)).status, 200);
 

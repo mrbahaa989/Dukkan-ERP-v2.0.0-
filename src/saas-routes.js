@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { send, sendFile, readJson, clientIp, cookie, trustProxyMode, isDirectLocalRequest } from './http.js';
 import { hashPasswordAsync, verifyPasswordAsync, parseCookies, BackoffLimiter } from './auth.js';
-import { publicPlansList } from './saas-plans.js';
+import { publicPlansList, SAAS_ADDONS, SETUP_FEES, estimateSubscriptionPrice } from './saas-plans.js';
 import { getPaymobConfig, verifyPaymobHmac, isPaymobEventFresh, validatePaymobAmountCurrency } from './saas-paymob.js';
 import { dispatchDueReminders } from './saas-reminders.js';
 import { isSafePublicUrl } from './net-safety.js';
@@ -107,7 +107,27 @@ export function createSaasRouter({ manager, pubDir, env = process.env }) {
     if (!p.startsWith('/api/saas/')) return false;
 
     if (p === '/api/saas/plans' && method === 'GET') {
-      send(res, 200, { plans: publicPlansList() });
+      send(res, 200, {
+        plans: publicPlansList(),
+        addons: Object.values(SAAS_ADDONS),
+        setupFees: SETUP_FEES,
+      });
+      return true;
+    }
+    if (p === '/api/saas/estimate' && method === 'GET') {
+      const addonsParam = String(url.searchParams.get('addons') || '')
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean);
+      const quote = estimateSubscriptionPrice({
+        planId: url.searchParams.get('plan') || 'scale',
+        billingCycle: url.searchParams.get('cycle') || 'monthly',
+        branches: Number(url.searchParams.get('branches') || 1),
+        reps: Number(url.searchParams.get('reps') || 0),
+        addons: addonsParam,
+        includeSetup: url.searchParams.get('setup') !== '0',
+      });
+      send(res, 200, { quote });
       return true;
     }
     if (p === '/api/saas/check-slug' && method === 'GET') {

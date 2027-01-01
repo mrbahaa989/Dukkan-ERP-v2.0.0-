@@ -119,9 +119,9 @@ test('owner UI files expose owner hub, hidden settings fields, and official SaaS
 
   const saasJs = fs.readFileSync(path.join(ROOT, 'public/pages-saas.js'), 'utf8');
   assert.match(saasJs, /id:\s*'scale'/);
-  assert.match(saasJs, /monthly:\s*750/);
-  assert.match(saasJs, /monthly:\s*2900/);
-  assert.match(saasJs, /monthly:\s*7900/);
+  assert.match(saasJs, /monthly:\s*1200/);
+  assert.match(saasJs, /monthly:\s*4500/);
+  assert.match(saasJs, /monthly:\s*15000/);
 
   const idx = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
   assert.match(idx, /pages-owner\.js/);

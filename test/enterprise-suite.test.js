@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createApp } from '../src/app.js';
 import { recordAudit, verifyAuditChain } from '../src/audit-shifts.js';
-import { SAAS_PLANS, checkPlanAccess } from '../src/saas-plans.js';
+import { SAAS_PLANS, checkPlanAccess, estimateSubscriptionPrice } from '../src/saas-plans.js';
 import { createHqStore } from '../src/hq-store.js';
 import { createHqHandlers } from '../src/hq-routes.js';
 import {
@@ -34,32 +34,38 @@ test('audit hash chain detects tampering accurately', () => {
   assert.ok(bad.brokenAt != null);
 });
 
-test('pricing plans scale up to 7,900 EGP/month and gate growth/enterprise features', () => {
-  assert.equal(SAAS_PLANS.starter.monthlyPrice, 750);
-  assert.equal(SAAS_PLANS.starter.yearlyPrice, 7500);
-  assert.equal(SAAS_PLANS.scale.monthlyPrice, 2900);
-  assert.equal(SAAS_PLANS.scale.yearlyPrice, 29000);
-  assert.equal(SAAS_PLANS.enterprise.monthlyPrice, 7900);
-  assert.equal(SAAS_PLANS.enterprise.yearlyPrice, 79000);
+test('pricing plans scale up to 15,000+ EGP/month and gate high-ROI features, add-ons, and branch quotas', () => {
+  assert.equal(SAAS_PLANS.starter.monthlyPrice, 1200);
+  assert.equal(SAAS_PLANS.starter.yearlyPrice, 12000);
+  assert.equal(SAAS_PLANS.scale.monthlyPrice, 4500);
+  assert.equal(SAAS_PLANS.scale.yearlyPrice, 45000);
+  assert.equal(SAAS_PLANS.enterprise.monthlyPrice, 15000);
+  assert.equal(SAAS_PLANS.enterprise.yearlyPrice, 150000);
 
   assert.equal(SAAS_PLANS.starter.limits.maxBranches, 1);
-  assert.equal(SAAS_PLANS.starter.limits.maxUsers, 8);
+  assert.equal(SAAS_PLANS.starter.limits.maxUsers, 5);
   assert.equal(SAAS_PLANS.starter.features.multiBranch, false);
+  assert.equal(SAAS_PLANS.starter.features.eta, false);
+  assert.equal(SAAS_PLANS.starter.features.ai, false);
+  assert.equal(SAAS_PLANS.starter.features.whatsapp, false);
 
   const trialTenant = {
     status: 'active',
     plan: 'trial',
     currentPeriodEnd: new Date(Date.now() + 86400000 * 10).toISOString(),
   };
-  assert.match(checkPlanAccess(trialTenant, {}, 'POST', '/api/ai/chat')?.error || '', /البداية الذكية/);
-  assert.match(checkPlanAccess(trialTenant, {}, 'POST', '/api/eta/submit')?.error || '', /البداية الذكية/);
-  assert.match(checkPlanAccess(trialTenant, {}, 'POST', '/api/whatsapp/send')?.error || '', /البداية الذكية/);
+  assert.match(checkPlanAccess(trialTenant, {}, 'POST', '/api/ai/chat')?.error || '', /النمو والسلاسل/);
+  assert.match(checkPlanAccess(trialTenant, {}, 'POST', '/api/eta/submit')?.error || '', /النمو والسلاسل/);
+  assert.match(checkPlanAccess(trialTenant, {}, 'POST', '/api/whatsapp/send')?.error || '', /النمو والسلاسل/);
 
   const starterTenant = {
     status: 'active',
     plan: 'starter',
     currentPeriodEnd: new Date(Date.now() + 86400000 * 10).toISOString(),
   };
+  assert.equal(checkPlanAccess(starterTenant, {}, 'POST', '/api/ai/chat')?.status, 403);
+  assert.equal(checkPlanAccess(starterTenant, {}, 'POST', '/api/eta/submit')?.status, 403);
+  assert.equal(checkPlanAccess(starterTenant, {}, 'POST', '/api/whatsapp/send')?.status, 403);
   assert.equal(checkPlanAccess(starterTenant, {}, 'POST', '/api/enterprise/api-keys')?.status, 403);
   const portalGate = checkPlanAccess(starterTenant, {}, 'POST', '/api/enterprise/portal/tokens');
   assert.equal(portalGate?.status, 403);
@@ -67,14 +73,20 @@ test('pricing plans scale up to 7,900 EGP/month and gate growth/enterprise featu
   assert.equal(checkPlanAccess(starterTenant, {}, 'POST', '/api/command/branches/transfer')?.status, 403);
   assert.equal(checkPlanAccess(starterTenant, {}, 'POST', '/api/command/winback/campaign')?.status, 403);
 
+  // Paid add-ons unlock individual modules on Starter without upgrading the entire tier
+  const starterWithAddons = { ...starterTenant, addons: ['eta', 'whatsapp', 'ai'] };
+  assert.equal(checkPlanAccess(starterWithAddons, {}, 'POST', '/api/eta/submit'), null);
+  assert.equal(checkPlanAccess(starterWithAddons, {}, 'POST', '/api/whatsapp/send'), null);
+  assert.equal(checkPlanAccess(starterWithAddons, {}, 'POST', '/api/ai/chat'), null);
+
   const oneBranchData = { warehouses: [{ id: 'w1', active: true }] };
   assert.equal(checkPlanAccess(starterTenant, oneBranchData, 'POST', '/api/warehouses')?.code, 'quota_branches');
   assert.equal(
     checkPlanAccess(starterTenant, oneBranchData, 'POST', '/api/erp/inventory/warehouses')?.code,
     'quota_branches'
   );
-  const eightUsersData = { users: Array.from({ length: 8 }, (_, i) => ({ id: `u${i}`, active: true })) };
-  assert.equal(checkPlanAccess(starterTenant, eightUsersData, 'POST', '/api/users')?.code, 'quota_users');
+  const fiveUsersData = { users: Array.from({ length: 5 }, (_, i) => ({ id: `u${i}`, active: true })) };
+  assert.equal(checkPlanAccess(starterTenant, fiveUsersData, 'POST', '/api/users')?.code, 'quota_users');
 
   const scaleTenant = {
     status: 'active',
@@ -92,6 +104,30 @@ test('pricing plans scale up to 7,900 EGP/month and gate growth/enterprise featu
   };
   assert.equal(checkPlanAccess(entTenant, {}, 'POST', '/api/enterprise/api-keys'), null);
   assert.equal(checkPlanAccess(entTenant, {}, 'POST', '/api/enterprise/portal/tokens'), null);
+
+  // Per-branch, per-rep, add-on, yearly, and setup fee quote estimator
+  const starterQuote = estimateSubscriptionPrice({
+    planId: 'starter',
+    branches: 2,
+    reps: 1,
+    addons: ['eta', 'whatsapp'],
+  });
+  assert.equal(starterQuote.upgradeRecommended, true);
+  assert.equal(starterQuote.totalMonthly, 1200 + 350 + 900 + 500);
+  assert.equal(starterQuote.setupFee, 3500);
+
+  const scaleQuote = estimateSubscriptionPrice({
+    planId: 'scale',
+    billingCycle: 'yearly',
+    branches: 9,
+    reps: 4,
+    addons: ['eta'], // already included in scale — must NOT double-charge
+  });
+  assert.equal(scaleQuote.extraBranches, 4);
+  assert.equal(scaleQuote.addonsMonthly, 0);
+  assert.equal(scaleQuote.totalMonthly, 4500 + 4 * 750 + 4 * 350);
+  assert.equal(scaleQuote.recurringTotal, scaleQuote.totalMonthly * 10);
+  assert.equal(scaleQuote.firstPaymentTotal, scaleQuote.recurringTotal + 15000);
 });
 
 test('enterprise-suite E2E: encrypted backup, portal isolation, scoped /api/v1/*, webhook SSRF block, and branch RBAC', async () => {

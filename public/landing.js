@@ -201,7 +201,7 @@
   if (tourPrev) tourPrev.addEventListener('click', () => renderTour(tourIndex - 1));
   if (tourNext) tourNext.addEventListener('click', () => renderTour(tourIndex + 1));
 
-  // Transparent ROI / Savings Calculator (vs Smart Core monthly SaaS plan 750 EGP)
+  // Transparent ROI / Savings Calculator (vs Smart Core monthly SaaS plan 1,200 EGP)
   const roiInvoices = $('#roiInvoices');
   const roiAvg = $('#roiAvg');
   const roiWaste = $('#roiWaste');
@@ -220,7 +220,7 @@
     const leakRecovered = monthlySales * (leakPct / 100) * 0.6; // conservative 60% reduction
     const monthlySave = wasteRecovered + leakRecovered;
     const annualSave = monthlySave * 12;
-    const roiRatio = monthlySave > 0 ? monthlySave / 750 : 0;
+    const roiRatio = monthlySave > 0 ? monthlySave / 1200 : 0;
 
     const setTxt = (id, v) => { const el = $(id); if (el) el.textContent = v; };
     setTxt('#roiInvoicesVal', `${fmtInt(invPerDay)} فاتورة`);
@@ -240,13 +240,39 @@
 
   // Unified SaaS pricing cycle toggle (monthly / yearly) — synced with src/saas-plans.js
   const SAAS_PRICES = {
-    starter: { monthly: 750, yearly: 7500 },
-    scale: { monthly: 2900, yearly: 29000 },
-    enterprise: { monthly: 7900, yearly: 79000 },
+    starter: { monthly: 1200, yearly: 12000 },
+    scale: { monthly: 4500, yearly: 45000 },
+    enterprise: { monthly: 15000, yearly: 150000 },
   };
+  const SAAS_CALC = {
+    starter: { includedBranches: 1, extraBranch: 0, rep: 350, setup: 3500 },
+    scale: { includedBranches: 5, extraBranch: 750, rep: 350, setup: 15000 },
+    enterprise: { includedBranches: 25, extraBranch: 600, rep: 250, setup: 45000 },
+  };
+  let activeCycle = 'monthly';
   const cycleButtons = [...document.querySelectorAll('[data-billing-cycle]')];
+  function updateQuoteCalc() {
+    const planEl = $('#qcPlan');
+    const branchesEl = $('#qcBranches');
+    const repsEl = $('#qcReps');
+    const monthlyEl = $('#qcMonthly');
+    const breakdownEl = $('#qcBreakdown');
+    if (!planEl || !branchesEl || !repsEl || !monthlyEl || !breakdownEl) return;
+    let pid = planEl.value in SAAS_PRICES ? planEl.value : 'scale';
+    const branches = Math.max(1, Math.floor(Number(branchesEl.value) || 1));
+    const reps = Math.max(0, Math.floor(Number(repsEl.value) || 0));
+    if (pid === 'starter' && branches > 1) pid = 'scale';
+    const price = SAAS_PRICES[pid];
+    const cfg = SAAS_CALC[pid];
+    const extraBranches = Math.max(0, branches - cfg.includedBranches);
+    const totalMonthly = price.monthly + extraBranches * cfg.extraBranch + reps * cfg.rep;
+    const shown = activeCycle === 'yearly' ? totalMonthly * 10 : totalMonthly;
+    monthlyEl.textContent = fmtInt(shown);
+    breakdownEl.textContent = `الباقة الأساسية + ${extraBranches} فرع إضافي + ${reps} مندوب · التأسيس لمرة واحدة: ${fmtInt(cfg.setup)} ج.م`;
+  }
   function applyBillingCycle(cycle) {
     const mode = cycle === 'yearly' ? 'yearly' : 'monthly';
+    activeCycle = mode;
     cycleButtons.forEach((btn) => {
       btn.setAttribute('aria-pressed', btn.dataset.billingCycle === mode ? 'true' : 'false');
     });
@@ -260,9 +286,14 @@
     document.querySelectorAll('[data-plan-cta]').forEach((a) => {
       a.setAttribute('href', `/signup?plan=${encodeURIComponent(a.dataset.planCta)}&cycle=${mode}`);
     });
+    updateQuoteCalc();
   }
   cycleButtons.forEach((btn) => {
     btn.addEventListener('click', () => applyBillingCycle(btn.dataset.billingCycle));
+  });
+  [$('#qcPlan'), $('#qcBranches'), $('#qcReps')].forEach((el) => {
+    if (el) el.addEventListener('input', updateQuoteCalc);
+    if (el) el.addEventListener('change', updateQuoteCalc);
   });
   applyBillingCycle('monthly');
 

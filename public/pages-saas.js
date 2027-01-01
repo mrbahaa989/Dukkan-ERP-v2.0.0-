@@ -98,9 +98,9 @@
     const paymobReady = Boolean(info?.paymobConfigured);
     const ps = info?.paymentSettings || {};
     const defaultPlans = [
-      { id: 'starter', name: 'البداية الذكية (Smart)', monthly: 750, yearly: 7500 },
-      { id: 'scale', name: 'النمو والسلاسل (Growth)', monthly: 2900, yearly: 29000 },
-      { id: 'enterprise', name: 'المؤسسات (Enterprise)', monthly: 7900, yearly: 79000 },
+      { id: 'starter', name: 'البداية الذكية (Smart)', monthly: 1200, yearly: 12000 },
+      { id: 'scale', name: 'النمو والسلاسل (Growth)', monthly: 4500, yearly: 45000 },
+      { id: 'enterprise', name: 'المؤسسات (Enterprise)', monthly: 15000, yearly: 150000 },
     ];
     const livePlans = Array.isArray(info?.plans) ? info.plans : [];
     const plans = defaultPlans.map((d) => {

@@ -42,9 +42,9 @@
         </select></label>
         <label class="field">الباقة<select name="plan">
           <option value="trial">تجريبية (14 يوم)</option>
-          <option value="starter">البداية الذكية (750 ج)</option>
-          <option value="scale" selected>النمو والسلاسل (2,900 ج)</option>
-          <option value="enterprise">المؤسسات (7,900 ج)</option>
+          <option value="starter">البداية الذكية (1,200 ج)</option>
+          <option value="scale" selected>النمو والسلاسل (4,500 ج)</option>
+          <option value="enterprise">المؤسسات (15,000 ج)</option>
         </select></label>
       </div>
       <div class="grid2">
@@ -270,9 +270,9 @@
       <div class="grid2">
         <label class="field">الباقة<select name="plan">
           <option value="trial">تجريبية (14 يوم)</option>
-          <option value="starter" selected>البداية الذكية (750 ج)</option>
-          <option value="scale">النمو والسلاسل (2,900 ج)</option>
-          <option value="enterprise">المؤسسات (7,900 ج)</option>
+          <option value="starter" selected>البداية الذكية (1,200 ج)</option>
+          <option value="scale">النمو والسلاسل (4,500 ج)</option>
+          <option value="enterprise">المؤسسات (15,000 ج)</option>
         </select></label>
         <label class="field">الدورة<select name="billingCycle">
           <option value="monthly">شهري</option>

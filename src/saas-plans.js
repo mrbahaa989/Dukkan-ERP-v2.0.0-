@@ -28,26 +28,30 @@ export const SAAS_PLANS = Object.freeze({
     id: 'starter',
     nameAr: 'البداية الذكية (Smart)',
     nameEn: 'Smart Core',
-    monthlyPrice: 750,
-    yearlyPrice: 7500,
+    monthlyPrice: 1200,
+    yearlyPrice: 12000,
+    setupFee: 3500,
+    includedBranches: 1,
+    extraBranchMonthly: 0,
+    extraRepMonthly: 350,
     currency: 'EGP',
     limits: {
       maxProducts: null,
-      maxUsers: 8,
+      maxUsers: 5,
       maxBranches: 1,
       maxMonthlySales: null,
     },
     features: {
       storefront: true,
       coupons: true,
-      eta: true,
-      etaAuto: true,
-      whatsapp: true,
-      ai: true,
+      eta: false,
+      etaAuto: false,
+      whatsapp: false,
+      ai: false,
       remoteLicense: true,
       multiBranch: false,
-      command: true,
-      accountantPack: true,
+      command: false,
+      accountantPack: false,
       branchRebalance: false,
       winback: false,
       portal: false,
@@ -56,9 +60,9 @@ export const SAAS_PLANS = Object.freeze({
       encryptedBackups: true,
     },
     highlights: [
-      'فرع واحد وحتى 8 موظفين ومنتجات وفواتير بلا حدود',
-      'المدير المالي الذكي + رادار مكافحة التلاعب + حزمة المحاسب وقفل الشهر',
-      'إرسال تلقائي للضرائب المصرية (v1.0 & v1.2) + إعداد ذاتي بـ 3 خطوات',
+      'فرع واحد وحتى 5 موظفين ومنتجات وفواتير بلا حدود',
+      'كاشير أوفلاين + مخزون وتشغيلات + متجر إلكتروني وكوبونات',
+      'تدقيق SHA-256 + نسخ احتياطي مشفّر AES-256-GCM (تأسيس: 3,500 ج)',
     ],
   },
   pro: {
@@ -129,13 +133,17 @@ export const SAAS_PLANS = Object.freeze({
     popular: true,
     nameAr: 'النمو والسلاسل (Growth)',
     nameEn: 'Growth & Scale',
-    monthlyPrice: 2900,
-    yearlyPrice: 29000,
+    monthlyPrice: 4500,
+    yearlyPrice: 45000,
+    setupFee: 15000,
+    includedBranches: 5,
+    extraBranchMonthly: 750,
+    extraRepMonthly: 350,
     currency: 'EGP',
     limits: {
       maxProducts: null,
-      maxUsers: 200,
-      maxBranches: 20,
+      maxUsers: 40,
+      maxBranches: 5,
       maxMonthlySales: null,
     },
     features: {
@@ -157,17 +165,21 @@ export const SAAS_PLANS = Object.freeze({
       encryptedBackups: true,
     },
     highlights: [
-      'حتى 20 فرعًا و200 موظف ومنتجات وفواتير بلا حدود',
-      'موازنة وتحويل تلقائي بين الفروع + حملات استرجاع العملاء والولاء',
-      'بوابة العملاء والموردين + مفاتيح API وWebhooks موقّعة بـ HMAC',
+      'يشمل 5 فروع و40 موظفًا (فرع إضافي: +750 ج/شهر)',
+      'المدير المالي + رادار التلاعب + حزمة المحاسب + ETA + واتساب + AI',
+      'موازنة الفروع + بوابة B2B + API/Webhooks (تأسيس: 15,000 ج)',
     ],
   },
   enterprise: {
     id: 'enterprise',
     nameAr: 'المؤسسات الكبرى (Enterprise)',
     nameEn: 'Enterprise',
-    monthlyPrice: 7900,
-    yearlyPrice: 79000,
+    monthlyPrice: 15000,
+    yearlyPrice: 150000,
+    setupFee: 45000,
+    includedBranches: 25,
+    extraBranchMonthly: 600,
+    extraRepMonthly: 250,
     currency: 'EGP',
     limits: {
       maxProducts: null,
@@ -194,11 +206,58 @@ export const SAAS_PLANS = Object.freeze({
       encryptedBackups: true,
     },
     highlights: [
-      'فروع ومنتجات وموظفين وفواتير بلا حدود',
-      'ضرائب مصرية تلقائية (USB Token / Cloud HSM) + تدقيق وقفل فترات',
-      'عزل كامل + إدارة أسطول HQ مركزية + نسخ احتياطي مشفّر وأولوية دعم',
+      'يشمل 25 فرعًا ومستخدمين بلا حدود (فرع إضافي: +600 ج/شهر)',
+      'ضرائب ETA تلقائية (USB Token / Cloud HSM) + تدقيق وقفل فترات',
+      'إدارة أسطول HQ + عزل كامل + SLA هندسي (تأسيس: 45,000 ج)',
     ],
   },
+});
+
+export const SAAS_ADDONS = Object.freeze({
+  eta: {
+    id: 'eta',
+    nameAr: 'الربط الضريبي التلقائي (ETA)',
+    monthlyPrice: 900,
+    unit: 'لكل رقم ضريبي / شهر',
+    includedIn: ['scale', 'enterprise'],
+  },
+  whatsapp: {
+    id: 'whatsapp',
+    nameAr: 'واتساب الأعمال الرسمي (Cloud API)',
+    monthlyPrice: 500,
+    unit: 'شهريًا',
+    includedIn: ['scale', 'enterprise'],
+  },
+  ai: {
+    id: 'ai',
+    nameAr: 'المساعد الذكي ورادار التلاعب',
+    monthlyPrice: 450,
+    unit: 'شهريًا',
+    includedIn: ['scale', 'enterprise'],
+  },
+  extraRep: {
+    id: 'extraRep',
+    nameAr: 'مندوب مبيعات نشط (APK + تتبع + تسويات)',
+    monthlyPrice: 350,
+    enterpriseMonthlyPrice: 250,
+    unit: 'لكل مندوب / شهر',
+    includedIn: [],
+  },
+  extraBranch: {
+    id: 'extraBranch',
+    nameAr: 'فرع / مخزن إضافي',
+    monthlyPrice: 750,
+    enterpriseMonthlyPrice: 600,
+    unit: 'لكل فرع / شهر',
+    includedIn: [],
+  },
+});
+
+export const SETUP_FEES = Object.freeze({
+  trial: 0,
+  starter: 3500,
+  scale: 15000,
+  enterprise: 45000,
 });
 
 export const SAAS_PLAN_IDS = Object.keys(SAAS_PLANS);
@@ -217,6 +276,67 @@ export function getPlanPriceMinor(planId, billingCycle = 'monthly') {
   const plan = getPlan(planId);
   const egp = billingCycle === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice;
   return Math.max(0, Math.round(Number(egp || 0) * 100));
+}
+
+export function estimateSubscriptionPrice({
+  planId = 'scale',
+  billingCycle = 'monthly',
+  branches = 1,
+  reps = 0,
+  addons = [],
+  includeSetup = true,
+} = {}) {
+  const safePlanId = SAAS_PLANS[planId] && !SAAS_PLANS[planId].legacy ? planId : 'scale';
+  const plan = SAAS_PLANS[safePlanId];
+  const cycle = billingCycle === 'yearly' ? 'yearly' : 'monthly';
+  const branchCount = Math.max(1, Math.floor(Number(branches) || 1));
+  const repCount = Math.max(0, Math.floor(Number(reps) || 0));
+  const selectedAddons = Array.isArray(addons) ? addons : [];
+
+  const includedBranches = Number(plan.includedBranches || plan.limits?.maxBranches || 1);
+  const extraBranches = safePlanId === 'starter' ? 0 : Math.max(0, branchCount - includedBranches);
+  const branchUnit = Number(plan.extraBranchMonthly || 0);
+  const repUnit = Number(plan.extraRepMonthly || SAAS_ADDONS.extraRep.monthlyPrice);
+
+  const baseMonthly = Number(plan.monthlyPrice || 0);
+  const extraBranchesMonthly = extraBranches * branchUnit;
+  const repsMonthly = repCount * repUnit;
+
+  let addonsMonthly = 0;
+  const appliedAddons = [];
+  for (const id of new Set(selectedAddons)) {
+    const addon = SAAS_ADDONS[id];
+    if (!addon || id === 'extraBranch' || id === 'extraRep') continue;
+    if (addon.includedIn.includes(safePlanId)) continue;
+    addonsMonthly += Number(addon.monthlyPrice || 0);
+    appliedAddons.push({ id: addon.id, nameAr: addon.nameAr, monthlyPrice: addon.monthlyPrice });
+  }
+
+  const totalMonthly = baseMonthly + extraBranchesMonthly + repsMonthly + addonsMonthly;
+  const yearlyFactor = 10; // Pay 10 months, get 12 months (2 months free)
+  const recurringTotal = cycle === 'yearly' ? totalMonthly * yearlyFactor : totalMonthly;
+  const setupFee = includeSetup ? Number(SETUP_FEES[safePlanId] || 0) : 0;
+
+  return {
+    planId: safePlanId,
+    billingCycle: cycle,
+    currency: 'EGP',
+    branches: branchCount,
+    includedBranches,
+    extraBranches,
+    reps: repCount,
+    baseMonthly,
+    extraBranchesMonthly,
+    repsMonthly,
+    addonsMonthly,
+    appliedAddons,
+    totalMonthly,
+    recurringTotal,
+    setupFee,
+    firstPaymentTotal: recurringTotal + setupFee,
+    annualizedRevenue: totalMonthly * yearlyFactor,
+    upgradeRecommended: safePlanId === 'starter' && branchCount > 1,
+  };
 }
 
 export function isTenantActive(tenant, now = Date.now()) {
@@ -316,26 +436,29 @@ export function checkPlanAccess(tenant, data, method, pathname, now = Date.now()
     return { status: 402, code: sub.status || 'subscription_inactive', error: sub.reason };
   }
 
+  const tenantAddons = new Set(Array.isArray(tenant?.addons) ? tenant.addons : []);
+  const hasFeature = (key) => Boolean(plan.features[key] || tenantAddons.has(key));
+
   // Feature gates
-  if (pathname.startsWith('/api/ai/') && !plan.features.ai) {
+  if (pathname.startsWith('/api/ai/') && !hasFeature('ai')) {
     return {
       status: 403,
       code: 'feature_locked',
-      error: `ميزة الذكاء الاصطناعي متاحة بدءًا من باقة البداية الذكية (Smart). باقتك الحالية: ${plan.nameAr}.`,
+      error: `ميزة الذكاء الاصطناعي متاحة بدءًا من باقة النمو والسلاسل (Growth) أو كإضافة (+450 ج/شهر). باقتك الحالية: ${plan.nameAr}.`,
     };
   }
-  if (pathname.startsWith('/api/eta/') && !isRead && !plan.features.eta) {
+  if (pathname.startsWith('/api/eta/') && !isRead && !hasFeature('eta')) {
     return {
       status: 403,
       code: 'feature_locked',
-      error: `ربط الفاتورة الإلكترونية متاح بدءًا من باقة البداية الذكية (Smart). باقتك الحالية: ${plan.nameAr}.`,
+      error: `ربط الفاتورة الإلكترونية متاح بدءًا من باقة النمو والسلاسل (Growth) أو كإضافة (+900 ج/شهر). باقتك الحالية: ${plan.nameAr}.`,
     };
   }
-  if (pathname === '/api/whatsapp/send' && method === 'POST' && !plan.features.whatsapp) {
+  if (pathname === '/api/whatsapp/send' && method === 'POST' && !hasFeature('whatsapp')) {
     return {
       status: 403,
       code: 'feature_locked',
-      error: `إرسال رسائل واتساب متاح بدءًا من باقة البداية الذكية (Smart). باقتك الحالية: ${plan.nameAr}.`,
+      error: `إرسال رسائل واتساب الرسمي متاح بدءًا من باقة النمو والسلاسل (Growth) أو كإضافة (+500 ج/شهر). باقتك الحالية: ${plan.nameAr}.`,
     };
   }
   if (pathname.startsWith('/api/enterprise/portal/') && !isRead && !plan.features.portal) {
